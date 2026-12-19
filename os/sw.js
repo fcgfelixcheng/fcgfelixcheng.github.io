@@ -1,6 +1,6 @@
 /* FCG OS service worker: caches the app shell so it opens fast and offline.
-   Data calls (the Apps Script API) always go to the network. Bump VERSION on every release (now 2.16.3). */
-var VERSION = 'fcgos-2.16.3';
+   Data calls (the Apps Script API) always go to the network. Bump VERSION on every release (now 2.16.4). */
+var VERSION = 'fcgos-2.16.4';
 var SHELL = ['./', 'index.html', 'style.css', 'config.js', 'holidays.js', 'core.js', 'app.js', 'manifest.webmanifest', 'icon.svg', 'fcg-logo.png', 'icon-180.png', 'icon-192.png'];
 self.addEventListener('install', function (e) { e.waitUntil(caches.open(VERSION).then(function (c) { return c.addAll(SHELL); })); self.skipWaiting(); });
 self.addEventListener('activate', function (e) {

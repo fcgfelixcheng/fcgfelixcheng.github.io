@@ -324,6 +324,7 @@
         return '<option' + (n === d.me.name ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('') + '</select></div>';
     }
     html += { today: vToday, report: vReport, pod: vPod, team: vTeam, master: vMaster }[S.tab](d);
+    html += '<div class="ver">FCG OS v' + esc(CFG.VERSION || '') + '</div>';
     $view.innerHTML = html;
     var pick = document.getElementById('asPick');
     if (pick) pick.onchange = function () { S.as = pick.value === S.auth.name ? null : pick.value; S.form = null; rebuild(); render(); };

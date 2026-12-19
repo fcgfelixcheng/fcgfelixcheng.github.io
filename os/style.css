@@ -350,3 +350,5 @@ html[data-theme=ivory] .board .pill.bd,html[data-theme=ios] .board .pill.bd{colo
 
 .step output{touch-action:none;user-select:none;-webkit-user-select:none;cursor:ew-resize;border-radius:10px;transition:background-color .2s,transform .15s}
 .step output.drag{background:rgba(var(--gold-rgb,212,160,48),.18);color:var(--gold);transform:scale(1.12)}
+
+.ver{text-align:center;font-size:11px;color:var(--muted);opacity:.6;padding:6px 0 calc(var(--tabh) + 70px)}
