@@ -34,8 +34,8 @@
       done: '达标 ✓', toGo: '还差 {rm}', gdvNote: 'GDV 只算项目单签了 SPA 的（convert）。Booking、取消、租、二手（subsale）和其他单不算。奖励按 Felix 17 Dec 2026 的阶梯。',
       projH: '今年的项目（ERP {d}）', pProject: '项目', pTotal: 'Booking 总数', pTotalRM: 'Booking RM', pSigned: '签了', pSignedRM: '签了 RM', pPending: 'Pending', pPendingRM: 'Pending RM', pCancel: '取消', pCancelRM: '取消 RM', pSum: '合计',
       otherNote: '不算在项目奖励里（租、二手、其他）：签了 {n} 个，{rm}', swipe: '← 左右滑动看全部 →', noProj: 'ERP 2026 没有你的单', projNote: 'Booking 总数 = 签了 + Pending + 取消。来源：ERP Project Personal Sales 2026。# = co-broke 份额（0.5 = 半个 case）。',
-      onlyOwn: '只能交自己的数。上面切回 {n} 再交。', fName: '名字', fDate: '日期', dToday: '今天 {d}', dYesterday: '补昨天', submitted: '已交过，改了再按更新',
-      f: { contacts: '今天新联系（人）', appts: '约见（个）', turnups: '到场（个）', bookIn: 'Booking 收单（单）', bookClose: 'Booking 成交（单）', spa: 'SPA Signing（单）',
+      dragHint: '数字可以左右拖动来改，也可以按 + 和 −', onlyOwn: '只能交自己的数。上面切回 {n} 再交。', fName: '名字', fDate: '日期', dToday: '今天 {d}', dYesterday: '补昨天', submitted: '已交过，改了再按更新',
+      f: { contacts: 'New Lead / New TikTok Lead', appts: '约见（个）', turnups: '到场（个）', bookIn: 'Booking 收单（单）', bookClose: 'Booking 成交（单）', spa: 'SPA Signing（单）',
         live: '今天 TikTok LIVE（小时）', liveLeads: '今天 TikTok LIVE 带来的线索（个）', wafcg: 'WaFCG 今天该跟的都跟完了吗', recruit: '今天见了几个招募对象（人）',
         adSpend: '今天广告花费（RM）', adLeads: '今天广告带来的线索（个）', block: '卡在哪（选填）' },
       fs: { contacts: '今天第一次聊的新客户：WhatsApp / 电话 / 到场', appts: '约好的看房', turnups: '真的来了', live: '半小时一格', liveLeads: 'LIVE 里拿到的 leads', adSpend: '没投就 0' },
@@ -118,8 +118,8 @@
       done: 'done ✓', toGo: '{rm} to go', gdvNote: 'GDV counts signed project SPA only (convert). Bookings, cancellations, rent, subsale and other sales are not included. Tiers as set by Felix, 17 Dec 2026.',
       projH: 'Projects this year (ERP {d})', pProject: 'Project', pTotal: 'Total bookings', pTotalRM: 'Booking RM', pSigned: 'Signed', pSignedRM: 'Signed RM', pPending: 'Pending', pPendingRM: 'Pending RM', pCancel: 'Cancelled', pCancelRM: 'Cancelled RM', pSum: 'Total',
       otherNote: 'Not counted in the project incentive (rent, subsale, other): {n} signed, {rm}', swipe: '← swipe to see all →', noProj: 'No 2026 cases in ERP', projNote: 'Total bookings = signed + pending + cancelled. Source: ERP Project Personal Sales 2026. # = co-broke share (0.5 = half a case).',
-      onlyOwn: 'You can only wrap up your own day. Switch back to {n} above.', fName: 'Name', fDate: 'Date', dToday: 'Today {d}', dYesterday: 'Yesterday', submitted: 'already filed, edit and press update',
-      f: { contacts: 'New leads contacted today', appts: 'Appointments', turnups: 'Turn ups', bookIn: 'Bookings (收单)', bookClose: 'Bookings closed (成交)', spa: 'SPA signings',
+      dragHint: 'Drag a number left or right to change it, or use + and −', onlyOwn: 'You can only wrap up your own day. Switch back to {n} above.', fName: 'Name', fDate: 'Date', dToday: 'Today {d}', dYesterday: 'Yesterday', submitted: 'already filed, edit and press update',
+      f: { contacts: 'New Lead / New TikTok Lead', appts: 'Appointments', turnups: 'Turn ups', bookIn: 'Bookings (收单)', bookClose: 'Bookings closed (成交)', spa: 'SPA signings',
         live: 'TikTok LIVE today (hours)', liveLeads: 'Leads from TikTok LIVE today', wafcg: 'WaFCG: all follow-ups done today?', recruit: 'Recruitment prospects met today',
         adSpend: 'Ad spend today (RM)', adLeads: 'Leads from ads today', block: 'Where are you stuck? (optional)' },
       fs: { contacts: 'first-time chats today: WhatsApp, call or walk-in', appts: 'viewings booked', turnups: 'actually showed up', live: 'half-hour steps', liveLeads: 'leads collected in LIVE', adSpend: '0 if no ads' },
@@ -318,7 +318,7 @@
       if (b.dataset.tab === 'master') b.style.display = d.viewer.admin ? '' : 'none';
       if (b.dataset.tab === 'pod') b.style.display = showPod ? '' : 'none';
     });
-    var html = '';
+    var html = countdownHtml(d, S.tab !== 'today');
     if (d.viewer.admin && S.tab !== 'master') {
       html += '<div class="asbar"><span>' + t('viewAs') + '</span><select id="asPick" class="in">' + d.rosterNames.map(function (n) {
         return '<option' + (n === d.me.name ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('') + '</select></div>';
@@ -382,13 +382,13 @@
   function monSub(o) { return t('monSub', { s: n2(o.signedN), c: n2(o.cancN) }); }
   function tile(k, v, sub, cls) { return '<div class="tile"><div class="k">' + k + '</div><div class="v ' + (cls || '') + '">' + v + '</div>' + (sub ? '<div class="s">' + sub + '</div>' : '') + '</div>'; }
   /* count down to New Year (= the 2027 season start). Gone after 1 Jan. */
-  function countdownHtml(d) {
+  function countdownHtml(d, slim) {
     var target = d.ladderStart || '2027-01-01', y = target.slice(0, 4);
     var n = Math.round((new Date(target + 'T00:00:00') - new Date(d.today + 'T00:00:00')) / 86400000);
     if (n < 0) return '';
     var f = function (k) { return t(k, { y: y }); };
     if (n === 0) return '<div class="card cd cd0"><div class="cdbig">' + f('cdNow') + '</div></div>';
-    return '<div class="card cd"><div class="cdnum" data-count="' + n + '">' + n + '</div><div><div class="cdh">' + f('cdH') + '</div><div class="sub">' + f('cdSub') + '</div></div><div class="cdu">' + t('cdDays') + '</div></div>';
+    return '<div class="card cd' + (slim ? ' s' : '') + '"><div class="cdnum" data-count="' + n + '">' + n + '</div><div><div class="cdh">' + f('cdH') + '</div><div class="sub">' + f('cdSub') + '</div></div><div class="cdu">' + t('cdDays') + '</div></div>';
   }
   /* notice board: only the items of THIS week; nothing to show = no card at all */
   function boardHtml(d) {
@@ -413,7 +413,7 @@
   }
   function vToday(d) {
     var me = d.me, a = d.act, tr = d.todayReport, tm = me.role === 'tm', noLive = tm && me.name !== 'Pavi';
-    var out = countdownHtml(d) + boardHtml(d) + '<div class="card"><div class="hello">' + greet() + (S.lang === 'zh' ? '，' : ', ') + esc(me.name) + '</div><div class="sub">' +
+    var out = boardHtml(d) + '<div class="card"><div class="hello">' + greet() + (S.lang === 'zh' ? '，' : ', ') + esc(me.name) + '</div><div class="sub">' +
       '<span class="pill">' + esc(me.rankNow) + '</span> ' + (me.upline ? t('upline', { n: esc(me.upline) }) : t('groupHead')) + ' · ' + niceDate(d.today) +
       (d.streak ? ' · ' + t('streak', { n: d.streak }) : '') + '</div></div>';
 
@@ -541,12 +541,14 @@
   }
 
   /* ---------- 日报: the Form's fields in Form order, + LIVE leads after LIVE hours ---------- */
-  var STEP1 = [['contacts', 1], ['appts', 1], ['turnups', 1], ['bookIn', 1], ['bookClose', 1], ['spa', 1], ['live', 0.5], ['liveLeads', 1]];
+  var STEP1 = [['contacts', 1], ['appts', 1], ['turnups', 1], ['bookClose', 1], ['spa', 1], ['live', 0.5]];
+  var HIDDEN = ['bookIn', 'liveLeads', 'adLeads'];   // 19 Dec 2026: no longer asked in the form; old values kept, new days stay 0
   var STEP2 = [['recruit', 1]];
-  var STEP3 = [['adLeads', 1]];
+  var STEP3 = [];
   function blankForm(date) {
     var f = { date: date, wafcg: null, adSpend: 0, block: '' };
     STEP1.concat(STEP2, STEP3).forEach(function (x) { f[x[0]] = 0; });
+    HIDDEN.forEach(function (k) { f[k] = 0; });
     return f;
   }
   function stepper(x, f) {
@@ -567,7 +569,7 @@
     var out = '<div class="pghead"><h1>' + t('repTitle') + '</h1><div class="seg small"><button data-day="today" class="' + (S.reportDay === 'today' ? 'on' : '') + '">' + t('dToday', { d: dmy(d.today) }) + '</button>' +
       '<button data-day="yesterday" class="' + (S.reportDay === 'yesterday' ? 'on' : '') + '">' + t('dYesterday') + '</button></div></div>';
     out += '<div class="sub" style="margin:0 4px 10px">' + niceDate(date) + (existing ? ' · <b class="green">' + t('submitted') + '</b>' : '') + '</div>';
-    out += '<h2>' + t('repHead') + '</h2><div class="card">' + STEP1.map(function (x) { return stepper(x, f); }).join('') +
+    out += '<h2>' + t('repHead') + '</h2><div class="sub" style="margin:-4px 4px 8px">' + t('dragHint') + '</div><div class="card">' + STEP1.map(function (x) { return stepper(x, f); }).join('') +
       '<div class="field"><label>' + t('f').wafcg + '</label><div class="yn"><button type="button" data-yn="1" class="y ' + (f.wafcg === true ? 'on' : '') + '">' + t('yes') + '</button>' +
       '<button type="button" data-yn="0" class="n ' + (f.wafcg === false ? 'on' : '') + '">' + t('no') + '</button></div></div>' +
       STEP2.map(function (x) { return stepper(x, f); }).join('') +
@@ -588,6 +590,16 @@
         var k = b.dataset.k, v = Math.max(0, Math.round((S.form[k] + parseFloat(b.dataset.d)) * 10) / 10);
         S.form[k] = v; document.getElementById('o_' + k).textContent = v;
       };
+    });
+    /* drag a number left / right to change it (22 px = one step) */
+    Array.prototype.forEach.call(document.querySelectorAll('.step output'), function (o) {
+      var k = o.id.slice(2), minus = document.querySelector('.step button[data-k="' + k + '"]'), stepSz = Math.abs(parseFloat(minus.dataset.d)), x0 = 0, v0 = 0, on = false, moved = false;
+      o.onpointerdown = function (e) { on = true; moved = false; x0 = e.clientX; v0 = S.form[k]; try { o.setPointerCapture(e.pointerId); } catch (err) {} o.classList.add('drag'); };
+      o.onpointermove = function (e) {
+        if (!on) return; var n = Math.round((e.clientX - x0) / 22);
+        var v = Math.max(0, Math.round((v0 + n * stepSz) * 10) / 10); if (v !== S.form[k]) { moved = true; S.form[k] = v; o.textContent = v; }
+      };
+      o.onpointerup = o.onpointercancel = function () { on = false; o.classList.remove('drag'); };
     });
     Array.prototype.forEach.call(document.querySelectorAll('[data-yn]'), function (b) {
       b.onclick = function () {

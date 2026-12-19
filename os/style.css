@@ -345,3 +345,8 @@ html[data-theme=ivory] .board .pill.bd,html[data-theme=ios] .board .pill.bd{colo
 .cd .cdnum{font-size:46px;font-weight:800;line-height:1;color:var(--gold);min-width:64px;text-align:center;font-variant-numeric:tabular-nums;text-shadow:0 0 22px rgba(var(--gold-rgb,212,160,48),.45)}
 .cd .cdh{font-weight:800;font-size:16px}.cd .cdu{margin-left:auto;font-size:13px;color:var(--muted);align-self:flex-end}
 .cd0{justify-content:center}.cd0 .cdbig{font-size:22px;font-weight:800;color:var(--gold);letter-spacing:.04em}
+
+.cd.s{padding:8px 14px;gap:10px;margin-bottom:10px}.cd.s .cdnum{font-size:24px;min-width:38px}.cd.s .cdh{font-size:13px}.cd.s .sub{display:none}.cd.s .cdu{align-self:center}
+
+.step output{touch-action:none;user-select:none;-webkit-user-select:none;cursor:ew-resize;border-radius:10px;transition:background-color .2s,transform .15s}
+.step output.drag{background:rgba(var(--gold-rgb,212,160,48),.18);color:var(--gold);transform:scale(1.12)}
