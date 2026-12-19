@@ -242,8 +242,9 @@ var FCGCore = (function () {
 
     var drops = [], behind = [];
     sales.forEach(function (p) {
-      var isPrime = (RANK_ORDER[p.rank] || 0) >= RANK_ORDER['Prime leader'], rule = ruleRank(p.life, p.year);
-      if (!isPrime && (RANK_ORDER[rule] || 0) < (RANK_ORDER[p.rank] || 0)) drops.push({ name: p.name, from: p.rank, to: rule });
+      /* Felix 19 Dec 2026: once at Pre leader or above (Pre leader, Leader, Prime leader, Project manager, Project director) nobody is demoted */
+      var locked = (RANK_ORDER[p.rank] || 0) >= RANK_ORDER['Pre leader'], rule = ruleRank(p.life, p.year);
+      if (!locked && (RANK_ORDER[rule] || 0) < (RANK_ORDER[p.rank] || 0)) drops.push({ name: p.name, from: p.rank, to: rule });
       var exp = paceFor(p.join, todayISO);
       if (exp > 0 && p.year < exp * 0.5) behind.push({ name: p.name, year: p.year, gap: exp - p.year, exp: exp, isNew: !!(p.tenure !== null && p.tenure < 365) });
     });
@@ -320,9 +321,11 @@ var FCGCore = (function () {
       var rule = ruleRank(life, year);
       /* Prime leader comes from the team rule (5000%), not from personal commission, so the personal ladder cannot say it drops */
       var isPrime = (RANK_ORDER[me.rankNow] || 0) >= RANK_ORDER['Prime leader'];
-      var drops = !isPrime && (RANK_ORDER[rule] || 0) < (RANK_ORDER[me.rankNow] || 0);
+      /* Felix 19 Dec 2026: Pre leader and above are never demoted (Pre leader, Leader, Prime leader, Project manager, Project director) */
+      var locked = (RANK_ORDER[me.rankNow] || 0) >= RANK_ORDER['Pre leader'];
+      var drops = !locked && (RANK_ORDER[rule] || 0) < (RANK_ORDER[me.rankNow] || 0);
       rank = {
-        rule: rule, drops: drops, prime: isPrime,
+        rule: rule, drops: drops, prime: isPrime, locked: locked, up: (RANK_ORDER[rule] || 0) > (RANK_ORDER[me.rankNow] || 0),
         bars: [
           { key: 'senior', value: life, max: FCG.senior, done: life >= FCG.senior },
           { key: 'pre', value: year, max: FCG.preLeader, done: year >= FCG.preLeader },
@@ -378,24 +381,39 @@ var FCGCore = (function () {
       turnupSince: firstRep, reportDays: allReps.length
     };
 
-    /* bookings by month from the ERP sales list (Booking = signed + pending + cancelled, share-weighted) */
+    /* bookings by month from the ERP sales list (share-weighted).
+       Felix 19 Dec 2026: Booking = every case booked in the month, Void included, so n / rm count in the BOOKING month.
+       Signed counts in the month the case was CONVERTED (col H, from the case's own ERP log), whatever month it was booked.
+       Pending = every case that is Pending now, any booking month (the stock, see months.pend). */
     var curKey = todayISO.slice(0, 7), py = +curKey.slice(0, 4), pm = +curKey.slice(5, 7) - 1;
     if (pm < 1) { pm = 12; py -= 1; }
     var prevKey = py + '-' + (pm < 10 ? '0' : '') + pm;
     function mAgg(key) {
       var o = { n: 0, rm: 0, signedN: 0, signedRM: 0, pendN: 0, pendRM: 0, cancN: 0, cancRM: 0 };
       (tabs.months || []).forEach(function (r) {
-        if (str(r[0]) !== me.erp || String(r[1]).slice(0, 7) !== key) return;
+        if (str(r[0]) !== me.erp) return;
         var sh = num(r[3]), v = num(r[4]) * sh, st = str(r[5]);
-        o.n += sh; o.rm += v;
-        if (st === 'signed') { o.signedN += sh; o.signedRM += v; } else if (st === 'cancel') { o.cancN += sh; o.cancRM += v; } else { o.pendN += sh; o.pendRM += v; }
+        if (String(r[1]).slice(0, 7) === key) {
+          o.n += sh; o.rm += v;
+          if (st === 'cancel') { o.cancN += sh; o.cancRM += v; } else if (st !== 'signed') { o.pendN += sh; o.pendRM += v; }
+        }
+        if (st === 'signed' && String(r[7] || '').slice(0, 7) === key) { o.signedN += sh; o.signedRM += v; }
       });
       for (var k in o) o[k] = Math.round(o[k] * 100) / 100;
       return o;
     }
+    function pendAll() {
+      var o = { n: 0, rm: 0, cases: 0 };
+      (tabs.months || []).forEach(function (r) {
+        if (str(r[0]) !== me.erp || str(r[5]) !== 'pending') return;
+        var sh = num(r[3]); o.n += sh; o.rm += num(r[4]) * sh; o.cases += 1;
+      });
+      o.n = Math.round(o.n * 100) / 100; o.rm = Math.round(o.rm * 100) / 100;
+      return o;
+    }
     var mRows = tabs.months || [];
     var months = me.erp ? {
-      curKey: curKey, prevKey: prevKey, cur: mAgg(curKey), prev: mAgg(prevKey), has: mRows.length > 0,
+      curKey: curKey, prevKey: prevKey, cur: mAgg(curKey), prev: mAgg(prevKey), pend: pendAll(), has: mRows.length > 0,
       lastCase: mRows.reduce(function (m, r) { return String(r[1]) > m ? String(r[1]) : m; }, ''), erpDate: mRows.length ? str(mRows[0][6]) : ''
     } : null;
 

@@ -27,7 +27,7 @@
       tmNote: 'Telemarketer 没有收入目标，只看 Appt、Turn up{live} 和广告线索。', tmLive: '、LIVE',
       cashH: '今年现金收入 vs RM100K', ahead: '超前', behind: '落后', cashNote: '红线 = 按 RM100K 的进度，今天应该在哪里。佣金 = ERP Commission Summary 自己的单（不含 overriding）。只有你看得到。',
       rankH: '职级 bar', rankBar: { senior: 'Senior agent · 累计 RM60K', pre: 'Pre leader · 今年 RM60K', leader: 'Leader · 今年 RM120K' },
-      ruleSays: '规则说：', lowerThan: '比现在的 {r} 低', gapTo: '还差 {rm} 到 {r}',
+      noDrop: '已经上位，不会降级', rankNoteLocked: 'Pre leader 及以上（Pre leader、Leader、Prime leader、Project manager、Project director）升上去就不会降级。你要看的是下一级：2027 年「今年」的 bar 归零，重新往上做。', ruleSays: '规则说：', lowerThan: '比现在的 {r} 低', gapTo: '还差 {rm} 到 {r}',
       rankNote: '这是你 2027 年 1 月 1 日的起步职级，由 2026 的数字决定。1 月 1 日起，「今年」的 bar 归零，2027 再做到一次才保住职级（年底 12 月 31 日复核）。Senior = 累计 RM60K，一次过。',
       gdvH: 'GDV 阶梯 · 今年签了 SPA 的总额', gdvSub: '{a} 个 case 签了 · {b} 个 pending', gdvNext: '下一级 <b class="gold">{l}</b> 还差 {rm}', gdvAll: '<b class="green">全部达标</b>',
       gdvLabel: { asia: '亚洲游', gadget: '电子产品', car6: '车供 6 个月', car12: '车供 12 个月', eu_half: '欧洲半张票', eu_full: '欧洲 1 张票', pa3: '助理 3 个月' },
@@ -50,9 +50,10 @@
       mH: 'Felix 总览 · 全团队', mWho: '谁', mCash: '今年现金', mPace: '进度', mRank: '职级', mRule: '规则说', mGdv: 'GDV', mPend: 'Pending', mToday: '今天收工', mWk: '本周', mApptR: 'Appt 报', mApptL: 'Appt 名单', mTU: 'Turn up',
       mSum: '合计', mTap: '点名字看那个人的页面', mFilled: '今天收工 {a} / {b}', mAhead: '超前', mBehind: '落后', mNote: '现金 = ERP 佣金自己的单，进度 = 按 RM100K 今天应该在哪里。GDV 只算项目单。Appt 报 = 他们收工里报的，Appt 名单 = FCG APPT GROUP 名单上的。Telemarketer 没有收入目标。只有你看得到这一页。',
       mGroup: '团队佣金 {c} / RM10M', mHeads: '{n} 人', mPast: '{a} / {b} 过 RM100K', mPendAll: '{n} 个 case pending',
-      onList: '名单 {n}', monH: '订单 · 上月 vs 本月', monLast: '上月 · {m}', monCur: '本月 · {m}（到 {d}）', monSub: '签 {s} · pending {p} · 取消 {c}', monNone: 'ERP 暂时没有这个月的单',
-      monNote: 'Booking = 签了 + pending + 取消，联名按分成算。来自 ERP 单表（{e} 读的，最新一张单 {l}）。租、二手也在 ERP 单表里的话不会算进来，只算项目单。',
-      bmH: '订单 · 上月 vs 本月 · 全团队', mmWho: '谁', mmBook: 'Booking', mmRM: 'RM', mmSigned: '签了', mmPend: 'Pending', mmCanc: '取消', mmTeam: '团队合计',
+      codeH: 'FCG 准则', codeAttire: '穿着', codeAttireS: 'Attire', codePro: '专业', codeProS: 'Professional', codeChar: '品德', codeCharS: 'Character',
+      onList: '名单 {n}', monH: '订单 · 上月 vs 本月', monLast: '上月 · {m}', monCur: '本月 · {m}（到 {d}）', monSub: '本月转 Converted {s} · 取消 {c}', monPend: 'Pending · 全部还没转的单', monPendSub: '{c} 张单（所有月份）', monNone: 'ERP 暂时没有这个月的单',
+      monNote: 'Booking = 这个月下的单，含取消（Void）的，联名按分成算。「本月转」是这个月转成 Converted 的，不管哪个月下的单（日期来自 ERP 单自己的记录）。Pending = 现在还没转的所有单。来自 ERP 单表（{e} 读的，最新一张单 {l}）。租、二手也在 ERP 单表里的话不会算进来，只算项目单。',
+      bmH: '订单 · 上月 vs 本月 · 全团队', mmWho: '谁', mmBook: 'Booking', mmRM: 'RM', mmSigned: '本月转 Converted', mmPend: 'Pending（全部）', mmCanc: '取消', mmTeam: '团队合计',
       mmNote: '每人一行，联名按分成算。ERP 里不属于这 {n} 个人的 agent（例如外面的 agent）不在表里。Telemarketer 没有 ERP 单，所以是 –。数据 {e} 读的，最新一张单 {l}。',
       totH: '累计 · {y}', totAppt: '约见 · 团队名单', totTU: 'Turn up · 收工报的', totUp: '其中 {n} 个还没到日子', totSince: '{d} 起', totNone: '收工报了就有',
       totNote: '约见 = FCG APPT GROUP 名单上你约的（括号里第一个名字，联名各算一个）。Turn up = 你在收工里报的总数；WhatsApp 7 Oct 之后没有 Turn up 记录，所以从收工开始算。',
@@ -108,7 +109,7 @@
       tmNote: 'Telemarketers have no income target: only Appt, Turn up{live} and ad leads.', tmLive: ', LIVE',
       cashH: 'Cash income this year vs RM100K', ahead: 'ahead by', behind: 'behind by', cashNote: 'Red tick = where you should be today at RM100K pace. Commission = ERP Commission Summary, own cases (overriding not counted). Only you can see this.',
       rankH: 'Rank bars', rankBar: { senior: 'Senior · RM60K life', pre: 'Pre leader · RM60K', leader: 'Leader · RM120K' },
-      ruleSays: 'Rule says: ', lowerThan: 'below your current {r}', gapTo: '{rm} to {r}',
+      noDrop: 'Already there, no demotion', rankNoteLocked: 'From Pre leader up (Pre leader, Leader, Prime leader, Project manager, Project director) nobody is demoted. What matters is the next rank: the yearly bars go back to 0 on 1 Jan 2027, so build toward it again.', ruleSays: 'Rule says: ', lowerThan: 'below your current {r}', gapTo: '{rm} to {r}',
       rankNote: 'That is your starting rank on 1 Jan 2027, set by your 2026 numbers. On 1 Jan 2027 the yearly bars go back to 0 and you hold the rank by hitting the number again in 2027 (review 31 Dec). Senior = RM60K lifetime, once.',
       gdvH: 'GDV ladder · signed SPA value this year', gdvSub: '{a} cases signed · {b} pending', gdvNext: 'next: <b class="gold">{l}</b>, {rm} to go', gdvAll: '<b class="green">all tiers done</b>',
       gdvLabel: { asia: 'Asia trip', gadget: 'Gadget', car6: 'Car 6 mo', car12: 'Car 12 mo', eu_half: 'Europe half', eu_full: 'Europe ticket', pa3: 'PA 3 mo' },
@@ -131,9 +132,10 @@
       mH: 'Felix master · whole team', mWho: 'Who', mCash: 'Cash YTD', mPace: 'Pace', mRank: 'Rank', mRule: 'Rule says', mGdv: 'GDV', mPend: 'Pending', mToday: 'Wrapped up today', mWk: 'This week', mApptR: 'Appt rep.', mApptL: 'Appt list', mTU: 'Turn up',
       mSum: 'Total', mTap: 'Tap a name to open that person\'s page', mFilled: 'Wrapped up today {a} of {b}', mAhead: 'ahead', mBehind: 'behind', mNote: 'Cash = own cases in ERP commission; pace = where each should be today at RM100K. GDV counts project sales only. Appt rep. = what they report in Wrap Up, Appt list = what the FCG APPT GROUP list shows. Telemarketers have no income target. Only you can see this page.',
       mGroup: 'Group commission {c} of RM10M', mHeads: '{n} heads', mPast: '{a} of {b} past RM100K', mPendAll: '{n} cases pending',
-      onList: 'On list {n}', monH: 'Booking · last month vs this month', monLast: 'Last month · {m}', monCur: 'This month · {m} (to {d})', monSub: 'signed {s} · pending {p} · cancelled {c}', monNone: 'No cases in ERP for this month yet',
-      monNote: 'Booking = signed + pending + cancelled, joint cases split by share. From the ERP sales list (read {e}, newest case {l}). Project cases only.',
-      bmH: 'Booking · last month vs this month · whole team', mmWho: 'Who', mmBook: 'Booking', mmRM: 'RM', mmSigned: 'Signed', mmPend: 'Pending', mmCanc: 'Cancelled', mmTeam: 'Team total',
+      codeH: 'FCG code', codeAttire: 'Attire', codeAttireS: '穿着', codePro: 'Professional', codeProS: '专业', codeChar: 'Character', codeCharS: '品德',
+      onList: 'On list {n}', monH: 'Booking · last month vs this month', monLast: 'Last month · {m}', monCur: 'This month · {m} (to {d})', monSub: 'converted this month {s} · cancelled {c}', monPend: 'Pending · every case not converted yet', monPendSub: '{c} cases (all months)', monNone: 'No cases in ERP for this month yet',
+      monNote: 'Booking = cases booked in the month, cancelled (Void) ones included, joint cases split by share. Converted = cases converted this month, whatever month they were booked (date from the case log in ERP). Pending = every case not converted yet. From the ERP sales list (read {e}, newest case {l}). Project cases only.',
+      bmH: 'Booking · last month vs this month · whole team', mmWho: 'Who', mmBook: 'Booking', mmRM: 'RM', mmSigned: 'Converted this month', mmPend: 'Pending (all)', mmCanc: 'Cancelled', mmTeam: 'Team total',
       mmNote: 'One row per person, joint cases split by share. Agents in ERP who are not one of these {n} people are not in the table. Telemarketers have no ERP cases, so –. Read {e}, newest case {l}.',
       totH: 'Totals · {y}', totAppt: 'Appointments · team list', totTU: 'Turn ups · from Wrap Up', totUp: '{n} still to come', totSince: 'since {d}', totNone: 'starts when you wrap up',
       totNote: 'Appointments = what the FCG APPT GROUP list shows under your name (first name in the bracket; joint entries count for each). Turn ups = what you report in Wrap Up. WhatsApp has no turn-up record after 7 Oct, so the count starts from Wrap Up.',
@@ -341,7 +343,7 @@
   /* ---------- 今日 = my page ---------- */
   var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   function monName(key) { var m = +key.slice(5, 7); return S.lang === 'en' ? MON[m - 1] : m + '月'; }
-  function monSub(o) { return t('monSub', { s: n2(o.signedN), p: n2(o.pendN), c: n2(o.cancN) }); }
+  function monSub(o) { return t('monSub', { s: n2(o.signedN), c: n2(o.cancN) }); }
   function tile(k, v, sub, cls) { return '<div class="tile"><div class="k">' + k + '</div><div class="v ' + (cls || '') + '">' + v + '</div>' + (sub ? '<div class="s">' + sub + '</div>' : '') + '</div>'; }
   function vToday(d) {
     var me = d.me, a = d.act, tr = d.todayReport, tm = me.role === 'tm', noLive = tm && me.name !== 'Pavi';
@@ -408,6 +410,7 @@
       else out += '<div class="grid2">' +
         tile(t('monLast', { m: monName(mo.prevKey) }), n2(mo.prev.n), rm(mo.prev.rm) + '<br>' + monSub(mo.prev)) +
         tile(t('monCur', { m: monName(mo.curKey), d: dmy(d.today) }), n2(mo.cur.n), rm(mo.cur.rm) + '<br>' + monSub(mo.cur)) + '</div>' +
+        '<div class="grid2">' + tile(t('monPend'), n2(mo.pend.n), rm(mo.pend.rm) + '<br>' + t('monPendSub', { c: mo.pend.cases })) + '</div>' +
         '<div class="note">' + t('monNote', { e: esc(mo.erpDate || '–'), l: lc }) + '</div>';
       out += '</div>';
     }
@@ -435,9 +438,9 @@
     out += '<h2>' + t('rankH') + '</h2><div class="card"><div class="bars">' + rk.bars.map(function (b) {
       return bar(t('rankBar')[b.key], b.value, b.max, b.done ? '<span class="green">✓ ' + rm(b.value) + '</span>' : rm(b.value), null, b.done ? 'done' : '');
     }).join('') + '</div>' +
-      '<div class="rule">' + t('ruleSays') + '<b class="gold">' + esc(rk.rule) + '</b>' + (rk.drops ? ' <span class="pill r">' + t('lowerThan', { r: esc(me.rankNow) }) + '</span>' : '') +
-      (rk.gap ? ' · ' + t('gapTo', { rm: rm(rk.gap), r: rk.gapTo }) : '') + '</div>' +
-      '<div class="note">' + t('rankNote') + '</div></div>';
+      '<div class="rule">' + (rk.locked && !rk.up ? '<b class="gold">' + esc(me.rankNow) + '</b> · ' + t('noDrop') : t('ruleSays') + '<b class="gold">' + esc(rk.rule) + '</b>' + (rk.drops ? ' <span class="pill r">' + t('lowerThan', { r: esc(me.rankNow) }) + '</span>' : '')) +
+      (rk.gap && !(rk.locked && rk.gapTo === 'Pre leader') ? ' · ' + t('gapTo', { rm: rm(rk.gap), r: rk.gapTo }) : '') + '</div>' +
+      '<div class="note">' + t(rk.locked ? 'rankNoteLocked' : 'rankNote') + '</div></div>';
 
     var g = d.gdv;
     out += '<h2>' + t('gdvH') + '</h2><div class="card"><div class="big">' + rm(g.value) + '</div><div class="sub">' + t('gdvSub', { a: n2(g.cases), b: n2(g.pendingCases) }) + ' · ' +
@@ -455,6 +458,7 @@
       d.projects.map(function (p) { return prow(p); }).join('') + prow(d.projectTotal, 'total') + '</tbody></table></div><div class="hint">' + t('swipe') + '</div>' : '<div class="empty">' + t('noProj') + '</div>') +
       (d.otherSales && d.otherSales.convertN ? '<div class="note">' + t('otherNote', { n: n2(d.otherSales.convertN), rm: rmS(d.otherSales.convertRM) }) + '</div>' : '') +
       '<div class="note">' + t('projNote') + '</div></div>';
+    out += '<h2>' + t('codeH') + '</h2><div class="card"><div class="grid2">' + tile(t('codeAttire'), '', t('codeAttireS')) + tile(t('codePro'), '', t('codeProS')) + '</div><div class="grid2">' + tile(t('codeChar'), '', t('codeCharS')) + '</div></div>';
     return out;
   }
   function bind_today() {
@@ -671,7 +675,7 @@
     out += '<div class="card"><div class="swipe"><table class="tbl wide wide-xl"><thead><tr><th>' + t('mWho') + '</th><th>' + t('mCash') + '</th><th>' + t('mPace') + '</th><th class="rk">' + t('mRank') + '</th><th>' + t('mGdv') + '</th><th>' + t('mPend') + '</th><th>' + t('mToday') + '</th><th>' + t('mApptR') + '</th><th>' + t('mApptL') + '</th><th>' + t('mTU') + '</th></tr></thead><tbody>' +
       rows.map(function (x) {
         var m = x.money, g = x.gdv, rk = x.rank, a = x.act.week, tt = x.totals;
-        var rank = rk && !rk.prime ? (rk.rule !== x.me.rankNow ? esc(x.me.rankNow) + ' <span class="' + (rk.drops ? 'r' : 'g') + '">' + (rk.drops ? '↓ ' : '↑ ') + esc(rk.rule) + '</span>' : esc(x.me.rankNow)) : esc(x.me.rankNow);
+        var rank = rk && !rk.prime ? (rk.rule !== x.me.rankNow && (rk.up || rk.drops) ? esc(x.me.rankNow) + ' <span class="' + (rk.drops ? 'r' : 'g') + '">' + (rk.drops ? '↓ ' : '↑ ') + esc(rk.rule) + '</span>' : esc(x.me.rankNow)) : esc(x.me.rankNow);
         return '<tr class="mrow" data-who="' + esc(x.me.name) + '"><td>' + esc(x.me.name) + (x.me.role === 'tm' ? ' <small>TM</small>' : '') + (x.ramp && x.ramp.isNew ? ' <small>' + (S.lang === 'en' ? 'new' : '新') + '</small>' : '') + '</td>' +
           '<td>' + (m ? rmS(m.year) : '–') + '</td>' +
           '<td>' + (m ? '<span class="' + (m.ahead ? 'g' : 'r') + '">' + (m.ahead ? '+' : '−') + rmS(Math.abs(m.diff)).replace('RM ', '') + '</span>' : '–') + '</td>' +
@@ -690,9 +694,9 @@
         var tm = x.me.role === 'tm', mm = x.months;
         return '<tr class="mrow" data-who="' + esc(x.me.name) + '"><td>' + esc(x.me.name) + (tm ? ' <small>TM</small>' : '') + '</td>' +
           (tm || !mm ? '<td>–</td><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td>' :
-          '<td>' + n2(mm.prev.n) + '</td><td>' + rmS(mm.prev.rm) + '</td><td><b>' + n2(mm.cur.n) + '</b></td><td><b>' + rmS(mm.cur.rm) + '</b></td><td class="g">' + n2(mm.cur.signedN) + '</td><td>' + n2(mm.cur.pendN) + '</td><td class="r">' + n2(mm.cur.cancN) + '</td>') + '</tr>';
+          '<td>' + n2(mm.prev.n) + '</td><td>' + rmS(mm.prev.rm) + '</td><td><b>' + n2(mm.cur.n) + '</b></td><td><b>' + rmS(mm.cur.rm) + '</b></td><td class="g">' + n2(mm.cur.signedN) + '</td><td>' + n2(mm.pend.n) + ' <small>' + rmS(mm.pend.rm) + '</small></td><td class="r">' + n2(mm.cur.cancN) + '</td>') + '</tr>';
       };
-      var tot = '<tr class="total grand"><td>' + t('mmTeam') + '</td><td>' + n2(sum(mSales, 'n', 'prev')) + '</td><td>' + rmS(sum(mSales, 'rm', 'prev')) + '</td><td>' + n2(sum(mSales, 'n', 'cur')) + '</td><td>' + rmS(sum(mSales, 'rm', 'cur')) + '</td><td>' + n2(sum(mSales, 'signedN', 'cur')) + '</td><td>' + n2(sum(mSales, 'pendN', 'cur')) + '</td><td>' + n2(sum(mSales, 'cancN', 'cur')) + '</td></tr>';
+      var tot = '<tr class="total grand"><td>' + t('mmTeam') + '</td><td>' + n2(sum(mSales, 'n', 'prev')) + '</td><td>' + rmS(sum(mSales, 'rm', 'prev')) + '</td><td>' + n2(sum(mSales, 'n', 'cur')) + '</td><td>' + rmS(sum(mSales, 'rm', 'cur')) + '</td><td>' + n2(sum(mSales, 'signedN', 'cur')) + '</td><td>' + n2(mSales.reduce(function (s, x) { return s + (x.months ? x.months.pend.n : 0); }, 0)) + ' <small>' + rmS(mSales.reduce(function (s, x) { return s + (x.months ? x.months.pend.rm : 0); }, 0)) + '</small></td><td>' + n2(sum(mSales, 'cancN', 'cur')) + '</td></tr>';
       out += '<h2>' + t('bmH') + '</h2><div class="card"><div class="swipe"><table class="tbl wide"><thead><tr><th>' + t('mmWho') + '</th><th>' + monName(m0.prevKey) + ' ' + t('mmBook') + '</th><th>' + monName(m0.prevKey) + ' ' + t('mmRM') + '</th><th>' + monName(m0.curKey) + ' ' + t('mmBook') + '</th><th>' + monName(m0.curKey) + ' ' + t('mmRM') + '</th><th class="g">' + t('mmSigned') + '</th><th>' + t('mmPend') + '</th><th class="r">' + t('mmCanc') + '</th></tr></thead><tbody>' +
         mSales.map(mrow).join('') + tot + mTele.map(mrow).join('') +
         '</tbody></table></div><div class="hint">' + t('swipe') + '</div><div class="note">' + t('mmNote', { n: rows.length, e: esc(m0.erpDate || '–'), l: m0.lastCase ? dmy(m0.lastCase) : '–' }) + '</div></div>';
