@@ -98,7 +98,7 @@
       loading: 'Loading…', tagline: 'Your numbers, your daily report, your rank.<br>The system keeps the record. Action is what counts.', iam: 'I am', pickName: 'Pick your name',
       pin: 'PIN (4 digits, from Felix)', enter: 'Enter', needPin: 'Pick a name and type the 4-digit PIN', iosTip: 'iPhone: Safari → Share → Add to Home Screen · Android: Chrome ⋮ → Install app · Computer: Chrome / Edge install icon in the address bar, or just use the web page',
       cantConnect: 'Cannot reach the system: ', retry: 'Retry', logout: 'Log out {n}?', viewAs: 'View as', admin: 'Admin',
-      tabs: { today: 'My numbers', report: 'Wrap Up', pod: 'My pod', team: 'Team', master: 'Master' }, repTitle: 'Wrap Up', repHead: 'What happened today', sendShort: 'One report a day, you can change it any time today',
+      tabs: { today: 'My numbers', report: 'Wrap Up', pod: 'My team', team: 'Team', master: 'Master' }, repTitle: 'Wrap Up', repHead: 'What happened today', sendShort: 'One report a day, you can change it any time today',
       greet: ['Morning', 'Afternoon', 'Evening'], groupHead: 'FCG group head', upline: 'under {n}', streak: '<b class="gold">{n}</b>-day wrap-up streak',
       ctaDoneT: 'Wrapped up for today ✓', ctaDoneS: 'sent {t} · you can edit it today', ctaEdit: 'Edit', ctaT: 'Not wrapped up yet today', ctaS: '15 fields, 1 minute, log today\'s numbers and you are done', ctaGo: 'Wrap up',
       first: 'Do this first', firstConvert: 'Convert what is booked. {n} cases pending in {p}. Each signed SPA there moves your rank bar and the line\'s prime bar.', firstBook: 'Nothing is pending in ERP, so this week is about new viewings.',
@@ -147,7 +147,7 @@
       fcgH: 'FCG 2027 · the numbers we chase together', fcgHeads: '{n} heads', fcgHeadsT: 'target 100', fcgComm: 'Group commission', fcgCommT: 'target RM10M', fcgEach: 'RM100K cash each',
       fcgAt: '{n} of {m} agents past RM100K', fcgNow: 'Now: {h} heads · 2026 group commission {c} (ERP {d})', fcgShare: 'Your RM100K = {p}% of the group\'s RM10M',
       fcgStart: 'The 2027 season starts in {n} days; your 2026 numbers set your starting rank', fcgLive: '2027 season in progress',
-      podH: 'My pod · {n} people', podSub: 'Action only, nobody\'s income. Start with the red ones, then open the 1-on-1 with one line.',
+      podH: 'My team · {n} people', podSub: 'Action only, nobody\'s income. Start with the red ones, then open the 1-on-1 with one line.',
       podFiled: 'Wrapped up today', podRed: 'Talk to', podAppt: 'Appt this week', podTurn: 'Turn up this week', podBook: 'Booking this week',
       podNeed: 'These people need you this week', podAll: 'Everyone', podOk: 'OK', podVia: 'via {n}',
       fQuiet: 'No report', fNoAppt: 'No appt', fTurn: 'Low turn up', fBlock: 'Blocker',
@@ -157,15 +157,15 @@
       p1NoAppt: 'No appointment yet this week. Ask: who on your list is easiest to book? Which step do you need me for?', p1Turn: 'Booked but few turned up. Ask: why did they not come? Did you reconfirm the day before?',
       p1Block: 'Open with this line: "{b}". Ask: which part can I take off you?', p1Ok: 'Numbers are fine. Ask: what are you proudest of this week? What do you want from me next week?',
       podEmpty: 'Nobody is under you in the roster yet. In the sheet tab "FCG OS 名单", set the 上线 (upline) column of your people to your name and they appear here.',
-      podEmptyPre: 'You are {r}, so this page is your pod. Nobody is under you yet. They show up here once they are.',
+      podEmptyPre: 'You are {r}, so this page is your team. Nobody is under you yet. They show up here once they are.',
       msH: 'New-hire milestones · day {d} since joining', msAppt: 'First appointment', msTurnup: 'First turn up', msBooking: 'First Booking', msSpa: 'First SPA',
       msDone: 'Done on day {n}', msLate: 'Done on day {n} (late)', msOver: 'Due by day {d}, not yet', msLeft: 'Due by day {d}, {n} days left',
       msNote: 'This is a pace for new people, not an exam. If you are stuck, tell your Leader early.', cashNoteNew: 'You are in the new-hire period (joined {j}). No cash is expected in the first {lag} days because commission takes months to arrive. {left}After that the red tick runs at RM100K a year.',
       cashLeft: '{n} days until it starts. ', cashStarted: 'The red tick has started. ', fNew: 'New hire behind', tagNew: 'New · day {d}',
       p1New: 'New hire, day {d}, no {m} yet. Ask: which step are you stuck on? Who helps you do the first one?',
-      coH: 'Company · look at this first', coSub: 'Only what needs you. Tap a row to jump to that person\'s pod.',
+      coH: 'Company · look at this first', coSub: 'Only what needs you. Tap a row to jump to that person\'s team.',
       coNone: 'No exceptions for you today.', coRedH: 'People to talk to (who should talk to whom)', coRedLine: '{u} should talk to {n}', coRedYou: 'You should talk to {n}',
-      coNoPod: 'No pod members (Leaders not building a team)', coNoPodNote: 'A 100-person team is built by Leaders. A Leader with nobody under them is not growing the team.',
+      coNoPod: 'No team members (Leaders not building a team)', coNoPodNote: 'A 100-person team is built by Leaders. A Leader with nobody under them is not growing the team.',
       coDrop: 'Rule says they drop a rank', coBehind: 'Cash under half the pace line · {n} people', coNew: 'New hires behind on milestones', coNewItem: 'Day {d} · no {m} yet',
       pipeH: 'Pipeline · whole team · project sales', pipeBook: 'Bookings', pipeSigned: 'SPA signed', pipePend: 'Pending', pipeCancel: 'Cancelled',
       pipeRate: 'Cancel rate {p}%', pipeRM: 'Pending RM {p}', pipeProj: 'Project', pipeCr: 'Cancel rate',
@@ -176,7 +176,7 @@
       pplNoJoin: 'For retention, the new-hire pace line and milestones: fill column 12 (入职日, join date, e.g. 2026-03-01) in the sheet tab "FCG OS 名单". New hires\' red tick then starts 90 days after joining, and the tenure split and the list of new hires falling behind appear here.',
       ldrH: 'Leaders · are they building a team', ldrWho: 'Leader', ldrMem: 'People', ldrAt: 'Past 100K', ldrYear: 'Their cash YTD', ldrRed: 'Red',
       allH: 'Everyone in detail',
-      podNoAdmin: 'This person has no pod members.', podLegend: 'Dots = Wrap Up filed, Mon to Sun', sinceTag: 'via {n}'
+      podNoAdmin: 'This person has no team members.', podLegend: 'Dots = Wrap Up filed, Mon to Sun', sinceTag: 'via {n}'
     }
   };
   function t(k, vars) {
