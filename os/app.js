@@ -205,6 +205,7 @@
   }
   /* motion: every switch animates (page, day toggle, view-as, login, sheet, toast, colour tone) */
   var TAB_ORDER = ['report', 'today', 'pod', 'team', 'master'];
+  document.getElementById('tabs').setAttribute('data-ver', 'FCG OS v' + (CFG.VERSION || ''));
   var $ind = document.createElement('i'); $ind.className = 'tabind'; document.getElementById('tabs').appendChild($ind);
   var $sweep = document.createElement('div'); $sweep.id = 'sweep'; document.body.appendChild($sweep);
   function moveInd() {
@@ -324,7 +325,6 @@
         return '<option' + (n === d.me.name ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('') + '</select></div>';
     }
     html += { today: vToday, report: vReport, pod: vPod, team: vTeam, master: vMaster }[S.tab](d);
-    html += '<div class="ver">FCG OS v' + esc(CFG.VERSION || '') + '</div>';
     $view.innerHTML = html;
     var pick = document.getElementById('asPick');
     if (pick) pick.onchange = function () { S.as = pick.value === S.auth.name ? null : pick.value; S.form = null; rebuild(); render(); };

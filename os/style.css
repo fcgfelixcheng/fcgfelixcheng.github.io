@@ -2,7 +2,7 @@
   --bg:#0E0E0E; --card:#181715; --card2:#211F1B; --line:#2E2B25;
   --gold:#D4A030; --gold2:#F0C766; --text:#F2EDE4; --muted:#9A9488;
   --green:#3DBE7A; --yellow:#E8B931; --red:#E0503A; --grey:#5B574F;
-  --r:16px; --tabh:64px;
+  --r:16px; --tabh:78px;
   --ink:#1A1306; --edge:#4A3A1C; --glow:#2A2012; --gold-rgb:212,160,48; --headbg:rgba(14,14,14,.92); --navbg:rgba(18,17,15,.96);
 }
 [hidden]{display:none!important}
@@ -24,7 +24,8 @@ main{padding:14px 16px calc(var(--tabh) + 96px + env(safe-area-inset-bottom))}
 nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;z-index:5;
   display:flex;background:var(--navbg);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-top:1px solid var(--line);
   padding-bottom:env(safe-area-inset-bottom)}
-nav button{flex:1;height:var(--tabh);background:none;border:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--muted);font-size:11px}
+nav::after{content:attr(data-ver);position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 1px);text-align:center;font-size:9px;line-height:12px;letter-spacing:.06em;color:var(--muted);opacity:.75;pointer-events:none}
+nav button{flex:1;height:64px;background:none;border:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--muted);font-size:11px}
 nav button i{font-style:normal;font-size:19px;line-height:1}
 nav button.on{color:var(--gold)}
 h2{font-size:13px;font-weight:600;color:var(--muted);letter-spacing:1px;margin:22px 4px 8px}
@@ -351,6 +352,5 @@ html[data-theme=ivory] .board .pill.bd,html[data-theme=ios] .board .pill.bd{colo
 .step output{touch-action:none;user-select:none;-webkit-user-select:none;cursor:ew-resize;border-radius:10px;transition:background-color .2s,transform .15s}
 .step output.drag{background:rgba(var(--gold-rgb,212,160,48),.18);color:var(--gold);transform:scale(1.12)}
 
-.ver{text-align:center;font-size:11px;color:var(--muted);opacity:.6;padding:6px 0 calc(var(--tabh) + 70px)}
 
 .step output{min-width:60px;padding:10px 4px}
