@@ -1,0 +1,742 @@
+/* FCG OS app v2.1 (17 Dec 2026): Context Not Control. 中 / EN.
+ * Three screens: 今日 (my page), 日报 (the 15-field daily report), 团队 (activity board, no money).
+ * Talks to the API in config.js (Apps Script /exec, or the local stand-in at /api). */
+(function () {
+  var CFG = window.FCG_CONFIG || {};
+  var API = CFG.API_URL || '/api';
+  var S = { auth: null, raw: null, data: null, as: null, tab: 'report', reportDay: 'today', form: null, lang: 'zh' };
+  var $view = document.getElementById('view');
+  try { S.lang = localStorage.getItem('fcgos.lang') === 'en' ? 'en' : 'zh'; } catch (e) {}
+
+  /* ---------- strings ---------- */
+  var T = {
+    zh: {
+      loading: '载入中…', tagline: '你的数字、你的日报、你的职级。<br>系统帮你记录，最重要的还是行动。', iam: '我是', pickName: '选你的名字',
+      pin: 'PIN（4 位数，Felix 私下给你）', enter: '进入', needPin: '选名字，再输入 4 位 PIN', iosTip: 'iPhone：Safari → 分享 → 加到主画面 · 安卓：Chrome ⋮ → 安装应用 · 电脑：Chrome / Edge 地址栏点安装，或直接用网页',
+      cantConnect: '连不上系统：', retry: '再试', logout: '退出 {n}？', viewAs: '看谁的页面', admin: 'Admin',
+      tabs: { today: '我的数字', report: '收工', pod: '我的组', team: '团队', master: '总览' }, repTitle: '收工', repHead: '今天发生了什么', sendShort: '一天一份，今天内随时可以改',
+      greet: ['早安', '午安', '晚上好'], groupHead: 'FCG 群主', upline: '上线 {n}', streak: '收工连续 <b class="gold">{n}</b> 天',
+      ctaDoneT: '今天收工了 ✓', ctaDoneS: '{t} 交的 · 今天内可以改', ctaEdit: '改一下', ctaT: '今天还没收工', ctaS: '15 格，1 分钟，报上今天的数就收工', ctaGo: '去收工',
+      first: '先做这个', firstConvert: '先把订了的单签掉。{p} 还有 {n} 个 case pending，每签一张 SPA，你的职级 bar 和 line 的 prime bar 都会动。', firstBook: 'ERP 里没有 pending 的单，这个星期的重点是约新的看房。',
+      today: '今天', filled: '已交', notFilled: '还没交', week: '本周', weekRange: '周一 {a} 到 周日 {b}，算到今天',
+      kBooking: 'Booking 收单', kAppt: 'Appt 约见', kTurnup: 'Turn up 到场', kLive: 'TT LIVE', kLeads: '广告线索', kLiveLeads: 'LIVE 线索', leadsShort: '{n} leads',
+      avg4: '4 周平均 {n}', liveBar: 'LIVE 每周 {n} h', liveDone: '达标', liveGap: '还差 {n} h',
+      dow: ['一', '二', '三', '四', '五', '六', '日'], dowLong: ['周一', '周二', '周三', '周四', '周五', '周六', '周日'], isToday: ' · 今天',
+      lgFilled: '交了', lgMissing: '没交', lgFuture: '还没到', ribaoDays: '收工 {a} / {b} 天', thDay: '日', thRibao: '收工', thBooking: 'Booking', thAppt: 'Appt', thTurnup: 'Turn up', thLive: 'LIVE h', thLiveLeads: 'LIVE 线索',
+      weekNote: '标配：两人一组每天 LIVE 4 小时，5 天 = 20 小时。本周 = 周一到周日，算到今天。4 周平均 = 之前 4 个整周。数字来自你每天交的日报。',
+      tmNote: 'Telemarketer 没有收入目标，只看 Appt、Turn up{live} 和广告线索。', tmLive: '、LIVE',
+      cashH: '今年现金收入 vs RM100K', ahead: '超前', behind: '落后', cashNote: '红线 = 按 RM100K 的进度，今天应该在哪里。佣金 = ERP Commission Summary 自己的单（不含 overriding）。只有你看得到。',
+      rankH: '职级 bar', rankBar: { senior: 'Senior agent · 累计 RM60K', pre: 'Pre leader · 今年 RM60K', leader: 'Leader · 今年 RM120K' },
+      ruleSays: '规则说：', lowerThan: '比现在的 {r} 低', gapTo: '还差 {rm} 到 {r}',
+      rankNote: '这是你 2027 年 1 月 1 日的起步职级，由 2026 的数字决定。1 月 1 日起，「今年」的 bar 归零，2027 再做到一次才保住职级（年底 12 月 31 日复核）。Senior = 累计 RM60K，一次过。',
+      gdvH: 'GDV 阶梯 · 今年签了 SPA 的总额', gdvSub: '{a} 个 case 签了 · {b} 个 pending', gdvNext: '下一级 <b class="gold">{l}</b> 还差 {rm}', gdvAll: '<b class="green">全部达标</b>',
+      gdvLabel: { asia: '亚洲游', gadget: '电子产品', car6: '车供 6 个月', car12: '车供 12 个月', eu_half: '欧洲半张票', eu_full: '欧洲 1 张票', pa3: '助理 3 个月' },
+      done: '达标 ✓', toGo: '还差 {rm}', gdvNote: 'GDV 只算项目单签了 SPA 的（convert）。Booking、取消、租、二手（subsale）和其他单不算。奖励按 Felix 17 Dec 2026 的阶梯。',
+      projH: '今年的项目（ERP {d}）', pProject: '项目', pTotal: 'Booking 总数', pTotalRM: 'Booking RM', pSigned: '签了', pSignedRM: '签了 RM', pPending: 'Pending', pPendingRM: 'Pending RM', pCancel: '取消', pCancelRM: '取消 RM', pSum: '合计',
+      otherNote: '不算在项目奖励里（租、二手、其他）：签了 {n} 个，{rm}', swipe: '← 左右滑动看全部 →', noProj: 'ERP 2026 没有你的单', projNote: 'Booking 总数 = 签了 + Pending + 取消。来源：ERP Project Personal Sales 2026。# = co-broke 份额（0.5 = 半个 case）。',
+      onlyOwn: '只能交自己的数。上面切回 {n} 再交。', fName: '名字', fDate: '日期', dToday: '今天 {d}', dYesterday: '补昨天', submitted: '已交过，改了再按更新',
+      f: { contacts: '今天新联系（人）', appts: '约见（个）', turnups: '到场（个）', bookIn: 'Booking 收单（单）', bookClose: 'Booking 成交（单）', spa: 'SPA Signing（单）',
+        live: '今天 TikTok LIVE（小时）', liveLeads: '今天 TikTok LIVE 带来的线索（个）', wafcg: 'WaFCG 今天该跟的都跟完了吗', recruit: '今天见了几个招募对象（人）',
+        adSpend: '今天广告花费（RM）', adLeads: '今天广告带来的线索（个）', block: '卡在哪（选填）' },
+      fs: { contacts: '今天第一次聊的新客户：WhatsApp / 电话 / 到场', appts: '约好的看房', turnups: '真的来了', live: '半小时一格', liveLeads: 'LIVE 里拿到的 leads', adSpend: '没投就 0' },
+      yes: '是', no: '否', blockSub: '· Leader 会看到，帮你解决', blockPh: '例：客户 loan 被拒，要换银行', send: '收工，交今天的数', update: '更新今天的数',
+      sendNote: '交了会直接进「FCG 日报看板」，Felix 的记分板同步看到。一天一份，今天内随时可以改。', pickYn: 'WaFCG 跟完了吗？选 是 或 否', sending: '交着…', again: '再试一次',
+      sentStreak: '收工！连续 {n} 天 🔥', sent: '收工！已进看板', failed: '没交到：',
+      teamH: '本周行动榜 · 只比行动，不比收入', tWho: '谁', noneYet: '本周还没有人收工报数。做第一个。',
+      teamNote: '绿点 = 今天交了。灯：Turn up 每周 {a} 绿 / {b} 黄；LIVE 每周 {c} h 绿 / {d} h 黄。这里没有任何人的收入。',
+      oH: '总成绩 · 全团队（含 Telemarketer）', oAppt: 'Appt 名单', oTU: 'Turn up', oBook: 'Booking', oSigned: '签了', oSignedRM: '签了 RM', oCancel: '取消',
+      oSales: '销售合计', oTele: 'Tele 合计', oAll: '全部合计',
+      oNote: 'Appt = FCG APPT GROUP 名单上 2026 的约见（合计里联名只算一次）。Turn up = 他们收工里报的，从各自第一次收工开始算。Booking、签了、取消 = ERP 2026 项目单（Booking = 签了 + pending + 取消；租、二手、其他不算；Telemarketer 没有 ERP 单，所以是 –）。',
+      mH: 'Felix 总览 · 全团队', mWho: '谁', mCash: '今年现金', mPace: '进度', mRank: '职级', mRule: '规则说', mGdv: 'GDV', mPend: 'Pending', mToday: '今天收工', mWk: '本周', mApptR: 'Appt 报', mApptL: 'Appt 名单', mTU: 'Turn up',
+      mSum: '合计', mTap: '点名字看那个人的页面', mFilled: '今天收工 {a} / {b}', mAhead: '超前', mBehind: '落后', mNote: '现金 = ERP 佣金自己的单，进度 = 按 RM100K 今天应该在哪里。GDV 只算项目单。Appt 报 = 他们收工里报的，Appt 名单 = FCG APPT GROUP 名单上的。Telemarketer 没有收入目标。只有你看得到这一页。',
+      mGroup: '团队佣金 {c} / RM10M', mHeads: '{n} 人', mPast: '{a} / {b} 过 RM100K', mPendAll: '{n} 个 case pending',
+      onList: '名单 {n}', monH: '订单 · 上月 vs 本月', monLast: '上月 · {m}', monCur: '本月 · {m}（到 {d}）', monSub: '签 {s} · pending {p} · 取消 {c}', monNone: 'ERP 暂时没有这个月的单',
+      monNote: 'Booking = 签了 + pending + 取消，联名按分成算。来自 ERP 单表（{e} 读的，最新一张单 {l}）。租、二手也在 ERP 单表里的话不会算进来，只算项目单。',
+      bmH: '订单 · 上月 vs 本月 · 全团队', mmWho: '谁', mmBook: 'Booking', mmRM: 'RM', mmSigned: '签了', mmPend: 'Pending', mmCanc: '取消', mmTeam: '团队合计',
+      mmNote: '每人一行，联名按分成算。ERP 里不属于这 {n} 个人的 agent（例如外面的 agent）不在表里。Telemarketer 没有 ERP 单，所以是 –。数据 {e} 读的，最新一张单 {l}。',
+      totH: '累计 · {y}', totAppt: '约见 · 团队名单', totTU: 'Turn up · 收工报的', totUp: '其中 {n} 个还没到日子', totSince: '{d} 起', totNone: '收工报了就有',
+      totNote: '约见 = FCG APPT GROUP 名单上你约的（括号里第一个名字，联名各算一个）。Turn up = 你在收工里报的总数；WhatsApp 7 Oct 之后没有 Turn up 记录，所以从收工开始算。',
+      notInRoster: 'FCG OS 名单里找不到「{n}」', hours: 'h',
+      fcgH: 'FCG 2027 · 我们一起冲的数字', fcgHeads: '{n} 人', fcgHeadsT: '目标 100 人', fcgComm: '团队佣金', fcgCommT: '目标 RM10M', fcgEach: '每人 RM100K 现金',
+      fcgAt: '{n} / {m} 个 agent 已过 RM100K', fcgNow: '现在：{h} 人 · 2026 团队佣金 {c}（ERP {d}）', fcgShare: '你的 RM100K = 团队 RM10M 的 {p}%',
+      fcgStart: '2027 赛季 {n} 天后开始，2026 的数字定你的起步职级', fcgLive: '2027 赛季进行中',
+      podH: '我的组 · {n} 人', podSub: '只看行动，没有任何人的收入。先看红灯的人，再用 1 对 1 的一句话开场。',
+      podFiled: '今天收工', podRed: '要你聊', podAppt: '本周约见', podTurn: '本周到场', podBook: '本周 Booking',
+      podNeed: '这几位这周要你聊', podAll: '全部人', podOk: '正常', podVia: '经 {n}',
+      fQuiet: '没交日报', fNoAppt: '没约见', fTurn: '到场少', fBlock: '有卡点',
+      lastNever: '从没交过日报', lastDays: '最后一次 {d}（{n} 天前）', lastToday: '今天已交', lastYst: '昨天交的',
+      weekLine: '本周：约见 {a} · 到场 {u} · Booking {b}', blockLabel: '卡在', oneH: '1 对 1 开场',
+      p1Quiet: '{n} 天没交收工了。先问：最近怎么样？不是催日报。', p1Never: '还没交过一次收工。先问：登入顺不顺？今天最想先做哪一件？',
+      p1NoAppt: '本周还没有约见。问：名单上谁最有机会约？你需要我帮你哪一步？', p1Turn: '约了但到场少。问：客户为什么没来？前一天有没有再确认？',
+      p1Block: '这句话开场：「{b}」。问：我能帮你拿走哪一块？', p1Ok: '数字正常。问：这周最得意的一件事？下周最想我帮什么？',
+      podEmpty: '名单里还没有人挂在你的上线下面。去「FCG OS 名单」的「上线」栏，把你的组员的上线填成你的名字，他们就会出现在这里。',
+      podEmptyPre: '你是 {r}，这页是你的组。现在还没有人，之后有人挂在你下面就会出现。',
+      msH: '新人里程碑 · 入职第 {d} 天', msAppt: '第一个约见', msTurnup: '第一个到场', msBooking: '第一张 Booking', msSpa: '第一个 SPA',
+      msDone: '第 {n} 天做到了', msLate: '第 {n} 天做到（晚了）', msOver: '第 {d} 天前该有，还没有', msLeft: '第 {d} 天前，还剩 {n} 天',
+      msNote: '这是给新人的节奏，不是考试。卡住了就告诉你的 Leader，早点帮你。', cashNoteNew: '你在新人期（入职 {j}）。前 {lag} 天不算现金，因为佣金要几个月才到账。{left}之后红线按 RM100K / 年走。',
+      cashLeft: '还有 {n} 天开始算。', cashStarted: '红线已经开始算。', fNew: '新人落后', tagNew: '新人 第 {d} 天',
+      p1New: '新人第 {d} 天，还没有{m}。问：卡在哪一步？谁带你做第一次？',
+      coH: '公司 · 先看这个', coSub: '只列要你处理的事。点一行跳到那个人的组。',
+      coNone: '今天没有要你处理的例外。', coRedH: '要找的人（谁该找谁）', coRedLine: '{u} 要找 {n} 人', coRedYou: '你自己要找 {n} 人',
+      coNoPod: '没有组员（Leader 但没在带人）', coNoPodNote: '100 人靠 Leader 带人。没有组员的 Leader，团队长不出来。',
+      coDrop: '规则说会降级', coBehind: '现金不到进度线一半 · 共 {n} 人', coNew: '新人落后里程碑', coNewItem: '第 {d} 天 · 还没有{m}',
+      pipeH: '单的进度 · 全团队 · 项目单', pipeBook: 'Booking 总数', pipeSigned: '签了 SPA', pipePend: 'Pending', pipeCancel: '取消',
+      pipeRate: '取消率 {p}%', pipeRM: 'Pending RM {p}', pipeProj: '项目', pipeCr: '取消率',
+      pipeNote: 'ERP 的「阶段」栏大部分是空的，所以这里只能分 签了 / Pending / 取消，看不到卡在贷款还是 Key-in。取消率 30% 以上标红。租、二手、其他（{n} 个 case）不算。',
+      pplH: '人 · 全团队', pplHeads: '{a} / {b} 人', pplActive: '本周有交日报', pplToday: '今天收工', pplRecruit: '本周 / 本月见招募对象', pplCpl: '本月广告 RM {c} / 线索',
+      pplLine: 'Line', pplHeadsCol: '人', pplYear: '今年现金', pplAt: '过 100K', pplAct: '本周活跃',
+      pplTenure: '入职时间：0-3 月 {a} · 3-6 月 {b} · 6-12 月 {c} · 1 年以上 {d}',
+      pplNoJoin: '想看留存、新人进度线和里程碑：在「FCG OS 名单」第 12 栏「入职日」填每个人的入职日期（例如 2026-03-01）。填了之后，新人的红线会从入职后第 90 天才开始，这里会出现入职时间分布和落后的新人。',
+      ldrH: 'Leader 成绩 · 有没有在建团队', ldrWho: 'Leader', ldrMem: '组员', ldrAt: '组员过 100K', ldrYear: '组员今年现金', ldrRed: '红灯',
+      allH: '全部人明细',
+      podNoAdmin: '这个人没有组员。', podLegend: '点点 = 周一到周日有没有交收工', sinceTag: '组员（经 {n}）'
+    },
+    en: {
+      loading: 'Loading…', tagline: 'Your numbers, your daily report, your rank.<br>The system keeps the record. Action is what counts.', iam: 'I am', pickName: 'Pick your name',
+      pin: 'PIN (4 digits, from Felix)', enter: 'Enter', needPin: 'Pick a name and type the 4-digit PIN', iosTip: 'iPhone: Safari → Share → Add to Home Screen · Android: Chrome ⋮ → Install app · Computer: Chrome / Edge install icon in the address bar, or just use the web page',
+      cantConnect: 'Cannot reach the system: ', retry: 'Retry', logout: 'Log out {n}?', viewAs: 'View as', admin: 'Admin',
+      tabs: { today: 'My numbers', report: 'Wrap Up', pod: 'My pod', team: 'Team', master: 'Master' }, repTitle: 'Wrap Up', repHead: 'What happened today', sendShort: 'One report a day, you can change it any time today',
+      greet: ['Morning', 'Afternoon', 'Evening'], groupHead: 'FCG group head', upline: 'under {n}', streak: '<b class="gold">{n}</b>-day wrap-up streak',
+      ctaDoneT: 'Wrapped up for today ✓', ctaDoneS: 'sent {t} · you can edit it today', ctaEdit: 'Edit', ctaT: 'Not wrapped up yet today', ctaS: '15 fields, 1 minute, log today\'s numbers and you are done', ctaGo: 'Wrap up',
+      first: 'Do this first', firstConvert: 'Convert what is booked. {n} cases pending in {p}. Each signed SPA there moves your rank bar and the line\'s prime bar.', firstBook: 'Nothing is pending in ERP, so this week is about new viewings.',
+      today: 'Today', filled: 'filled', notFilled: 'not yet', week: 'This week', weekRange: 'Mon {a} to Sun {b}, counted to today',
+      kBooking: 'Booking', kAppt: 'Appt', kTurnup: 'Turn up', kLive: 'TT LIVE', kLeads: 'Ad leads', kLiveLeads: 'LIVE leads', leadsShort: '{n} leads',
+      avg4: '4-wk avg {n}', liveBar: 'LIVE {n} h a week', liveDone: 'done', liveGap: '{n} h to go',
+      dow: ['M', 'T', 'W', 'T', 'F', 'S', 'S'], dowLong: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], isToday: ' · today',
+      lgFilled: 'filled', lgMissing: 'missing', lgFuture: 'ahead', ribaoDays: 'wrapped up {a} of {b} days', thDay: 'Day', thRibao: 'Wrap up', thBooking: 'Booking', thAppt: 'Appt', thTurnup: 'Turn up', thLive: 'LIVE h', thLiveLeads: 'LIVE leads',
+      weekNote: 'Standard: LIVE 4 h a day as a pair, 5 days = 20 h. This week = Monday to Sunday, counted up to today. 4-wk avg = the four full weeks before this one. Numbers come from the report you fill every day.',
+      tmNote: 'Telemarketers have no income target: only Appt, Turn up{live} and ad leads.', tmLive: ', LIVE',
+      cashH: 'Cash income this year vs RM100K', ahead: 'ahead by', behind: 'behind by', cashNote: 'Red tick = where you should be today at RM100K pace. Commission = ERP Commission Summary, own cases (overriding not counted). Only you can see this.',
+      rankH: 'Rank bars', rankBar: { senior: 'Senior · RM60K life', pre: 'Pre leader · RM60K', leader: 'Leader · RM120K' },
+      ruleSays: 'Rule says: ', lowerThan: 'below your current {r}', gapTo: '{rm} to {r}',
+      rankNote: 'That is your starting rank on 1 Jan 2027, set by your 2026 numbers. On 1 Jan 2027 the yearly bars go back to 0 and you hold the rank by hitting the number again in 2027 (review 31 Dec). Senior = RM60K lifetime, once.',
+      gdvH: 'GDV ladder · signed SPA value this year', gdvSub: '{a} cases signed · {b} pending', gdvNext: 'next: <b class="gold">{l}</b>, {rm} to go', gdvAll: '<b class="green">all tiers done</b>',
+      gdvLabel: { asia: 'Asia trip', gadget: 'Gadget', car6: 'Car 6 mo', car12: 'Car 12 mo', eu_half: 'Europe half', eu_full: 'Europe ticket', pa3: 'PA 3 mo' },
+      done: 'done ✓', toGo: '{rm} to go', gdvNote: 'GDV counts signed project SPA only (convert). Bookings, cancellations, rent, subsale and other sales are not included. Tiers as set by Felix, 17 Dec 2026.',
+      projH: 'Projects this year (ERP {d})', pProject: 'Project', pTotal: 'Total bookings', pTotalRM: 'Booking RM', pSigned: 'Signed', pSignedRM: 'Signed RM', pPending: 'Pending', pPendingRM: 'Pending RM', pCancel: 'Cancelled', pCancelRM: 'Cancelled RM', pSum: 'Total',
+      otherNote: 'Not counted in the project incentive (rent, subsale, other): {n} signed, {rm}', swipe: '← swipe to see all →', noProj: 'No 2026 cases in ERP', projNote: 'Total bookings = signed + pending + cancelled. Source: ERP Project Personal Sales 2026. # = co-broke share (0.5 = half a case).',
+      onlyOwn: 'You can only wrap up your own day. Switch back to {n} above.', fName: 'Name', fDate: 'Date', dToday: 'Today {d}', dYesterday: 'Yesterday', submitted: 'already filed, edit and press update',
+      f: { contacts: 'New leads contacted today', appts: 'Appointments', turnups: 'Turn ups', bookIn: 'Bookings (收单)', bookClose: 'Bookings closed (成交)', spa: 'SPA signings',
+        live: 'TikTok LIVE today (hours)', liveLeads: 'Leads from TikTok LIVE today', wafcg: 'WaFCG: all follow-ups done today?', recruit: 'Recruitment prospects met today',
+        adSpend: 'Ad spend today (RM)', adLeads: 'Leads from ads today', block: 'Where are you stuck? (optional)' },
+      fs: { contacts: 'first-time chats today: WhatsApp, call or walk-in', appts: 'viewings booked', turnups: 'actually showed up', live: 'half-hour steps', liveLeads: 'leads collected in LIVE', adSpend: '0 if no ads' },
+      yes: 'Yes', no: 'No', blockSub: '· your Leader sees this and helps', blockPh: 'e.g. buyer\'s loan rejected, switching bank', send: 'Wrap up today', update: 'Update today',
+      sendNote: 'Goes straight into the FCG 日报看板 sheet; Felix\'s scoreboard sees it at once. One per day, editable any time today.', pickYn: 'WaFCG done? Pick Yes or No', sending: 'Sending…', again: 'Try again',
+      sentStreak: 'Wrapped up! {n}-day streak 🔥', sent: 'Wrapped up! It is on the board', failed: 'Not sent: ',
+      teamH: 'This week\'s action board · action only, not income', tWho: 'Who', noneYet: 'Nobody has wrapped up this week. Be the first.',
+      teamNote: 'Green dot = filed today. Lights: Turn up {a}/week green, {b} amber; LIVE {c} h/week green, {d} h amber. No income is shown here.',
+      oH: 'Total outcome · whole team, telemarketers included', oAppt: 'Appt list', oTU: 'Turn up', oBook: 'Booking', oSigned: 'Signed', oSignedRM: 'Signed RM', oCancel: 'Cancelled',
+      oSales: 'Sales total', oTele: 'Tele total', oAll: 'All total',
+      oNote: 'Appt = 2026 appointments on the FCG APPT GROUP list (a joint entry counts once in the totals). Turn up = what they report in Wrap Up, counted from each person\'s first report. Booking, Signed, Cancelled = ERP 2026 project sales (Booking = signed + pending + cancelled; rent, subsale and other excluded; telemarketers have no ERP cases, so –).',
+      mH: 'Felix master · whole team', mWho: 'Who', mCash: 'Cash YTD', mPace: 'Pace', mRank: 'Rank', mRule: 'Rule says', mGdv: 'GDV', mPend: 'Pending', mToday: 'Wrapped up today', mWk: 'This week', mApptR: 'Appt rep.', mApptL: 'Appt list', mTU: 'Turn up',
+      mSum: 'Total', mTap: 'Tap a name to open that person\'s page', mFilled: 'Wrapped up today {a} of {b}', mAhead: 'ahead', mBehind: 'behind', mNote: 'Cash = own cases in ERP commission; pace = where each should be today at RM100K. GDV counts project sales only. Appt rep. = what they report in Wrap Up, Appt list = what the FCG APPT GROUP list shows. Telemarketers have no income target. Only you can see this page.',
+      mGroup: 'Group commission {c} of RM10M', mHeads: '{n} heads', mPast: '{a} of {b} past RM100K', mPendAll: '{n} cases pending',
+      onList: 'On list {n}', monH: 'Booking · last month vs this month', monLast: 'Last month · {m}', monCur: 'This month · {m} (to {d})', monSub: 'signed {s} · pending {p} · cancelled {c}', monNone: 'No cases in ERP for this month yet',
+      monNote: 'Booking = signed + pending + cancelled, joint cases split by share. From the ERP sales list (read {e}, newest case {l}). Project cases only.',
+      bmH: 'Booking · last month vs this month · whole team', mmWho: 'Who', mmBook: 'Booking', mmRM: 'RM', mmSigned: 'Signed', mmPend: 'Pending', mmCanc: 'Cancelled', mmTeam: 'Team total',
+      mmNote: 'One row per person, joint cases split by share. Agents in ERP who are not one of these {n} people are not in the table. Telemarketers have no ERP cases, so –. Read {e}, newest case {l}.',
+      totH: 'Totals · {y}', totAppt: 'Appointments · team list', totTU: 'Turn ups · from Wrap Up', totUp: '{n} still to come', totSince: 'since {d}', totNone: 'starts when you wrap up',
+      totNote: 'Appointments = what the FCG APPT GROUP list shows under your name (first name in the bracket; joint entries count for each). Turn ups = what you report in Wrap Up. WhatsApp has no turn-up record after 7 Oct, so the count starts from Wrap Up.',
+      notInRoster: '"{n}" is not in the FCG OS roster', hours: 'h',
+      fcgH: 'FCG 2027 · the numbers we chase together', fcgHeads: '{n} heads', fcgHeadsT: 'target 100', fcgComm: 'Group commission', fcgCommT: 'target RM10M', fcgEach: 'RM100K cash each',
+      fcgAt: '{n} of {m} agents past RM100K', fcgNow: 'Now: {h} heads · 2026 group commission {c} (ERP {d})', fcgShare: 'Your RM100K = {p}% of the group\'s RM10M',
+      fcgStart: 'The 2027 season starts in {n} days; your 2026 numbers set your starting rank', fcgLive: '2027 season in progress',
+      podH: 'My pod · {n} people', podSub: 'Action only, nobody\'s income. Start with the red ones, then open the 1-on-1 with one line.',
+      podFiled: 'Wrapped up today', podRed: 'Talk to', podAppt: 'Appt this week', podTurn: 'Turn up this week', podBook: 'Booking this week',
+      podNeed: 'These people need you this week', podAll: 'Everyone', podOk: 'OK', podVia: 'via {n}',
+      fQuiet: 'No report', fNoAppt: 'No appt', fTurn: 'Low turn up', fBlock: 'Blocker',
+      lastNever: 'Never filed a report', lastDays: 'Last report {d} ({n} days ago)', lastToday: 'Filed today', lastYst: 'Filed yesterday',
+      weekLine: 'This week: Appt {a} · Turn up {u} · Booking {b}', blockLabel: 'Stuck on', oneH: '1-on-1 opener',
+      p1Quiet: '{n} days without a Wrap Up. Ask first: how are you doing? Not a chase for the report.', p1Never: 'Has never filed a Wrap Up. Ask: was login smooth? What is the one thing you want to do first today?',
+      p1NoAppt: 'No appointment yet this week. Ask: who on your list is easiest to book? Which step do you need me for?', p1Turn: 'Booked but few turned up. Ask: why did they not come? Did you reconfirm the day before?',
+      p1Block: 'Open with this line: "{b}". Ask: which part can I take off you?', p1Ok: 'Numbers are fine. Ask: what are you proudest of this week? What do you want from me next week?',
+      podEmpty: 'Nobody is under you in the roster yet. In the sheet tab "FCG OS 名单", set the 上线 (upline) column of your people to your name and they appear here.',
+      podEmptyPre: 'You are {r}, so this page is your pod. Nobody is under you yet. They show up here once they are.',
+      msH: 'New-hire milestones · day {d} since joining', msAppt: 'First appointment', msTurnup: 'First turn up', msBooking: 'First Booking', msSpa: 'First SPA',
+      msDone: 'Done on day {n}', msLate: 'Done on day {n} (late)', msOver: 'Due by day {d}, not yet', msLeft: 'Due by day {d}, {n} days left',
+      msNote: 'This is a pace for new people, not an exam. If you are stuck, tell your Leader early.', cashNoteNew: 'You are in the new-hire period (joined {j}). No cash is expected in the first {lag} days because commission takes months to arrive. {left}After that the red tick runs at RM100K a year.',
+      cashLeft: '{n} days until it starts. ', cashStarted: 'The red tick has started. ', fNew: 'New hire behind', tagNew: 'New · day {d}',
+      p1New: 'New hire, day {d}, no {m} yet. Ask: which step are you stuck on? Who helps you do the first one?',
+      coH: 'Company · look at this first', coSub: 'Only what needs you. Tap a row to jump to that person\'s pod.',
+      coNone: 'No exceptions for you today.', coRedH: 'People to talk to (who should talk to whom)', coRedLine: '{u} should talk to {n}', coRedYou: 'You should talk to {n}',
+      coNoPod: 'No pod members (Leaders not building a team)', coNoPodNote: 'A 100-person team is built by Leaders. A Leader with nobody under them is not growing the team.',
+      coDrop: 'Rule says they drop a rank', coBehind: 'Cash under half the pace line · {n} people', coNew: 'New hires behind on milestones', coNewItem: 'Day {d} · no {m} yet',
+      pipeH: 'Pipeline · whole team · project sales', pipeBook: 'Bookings', pipeSigned: 'SPA signed', pipePend: 'Pending', pipeCancel: 'Cancelled',
+      pipeRate: 'Cancel rate {p}%', pipeRM: 'Pending RM {p}', pipeProj: 'Project', pipeCr: 'Cancel rate',
+      pipeNote: 'The ERP Stage column is mostly blank, so this can only split Signed / Pending / Cancelled. It cannot show a deal stuck at loan or key-in. Cancel rate 30%+ is red. Rent, subsale and other ({n} cases) are left out.',
+      pplH: 'People · whole team', pplHeads: '{a} of {b} people', pplActive: 'Filed a report this week', pplToday: 'Wrapped up today', pplRecruit: 'Recruit meetings week / month', pplCpl: 'Ads this month RM {c} per lead',
+      pplLine: 'Line', pplHeadsCol: 'Heads', pplYear: 'Cash YTD', pplAt: 'Past 100K', pplAct: 'Active this week',
+      pplTenure: 'Tenure: 0-3 mo {a} · 3-6 mo {b} · 6-12 mo {c} · 1 yr+ {d}',
+      pplNoJoin: 'For retention, the new-hire pace line and milestones: fill column 12 (入职日, join date, e.g. 2026-03-01) in the sheet tab "FCG OS 名单". New hires\' red tick then starts 90 days after joining, and the tenure split and the list of new hires falling behind appear here.',
+      ldrH: 'Leaders · are they building a team', ldrWho: 'Leader', ldrMem: 'People', ldrAt: 'Past 100K', ldrYear: 'Their cash YTD', ldrRed: 'Red',
+      allH: 'Everyone in detail',
+      podNoAdmin: 'This person has no pod members.', podLegend: 'Dots = Wrap Up filed, Mon to Sun', sinceTag: 'via {n}'
+    }
+  };
+  function t(k, vars) {
+    var s = T[S.lang][k]; if (s === undefined) s = T.zh[k]; if (typeof s !== 'string') return s;
+    return s.replace(/\{(\w+)\}/g, function (_, v) { return vars && v in vars ? vars[v] : ''; });
+  }
+
+  /* ---------- helpers ---------- */
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function rm(n) { return 'RM ' + Math.round(n || 0).toLocaleString('en-MY'); }
+  function rmS(n) {
+    n = n || 0; var a = Math.abs(n);
+    if (a >= 1e6) return 'RM ' + (Math.round(n / 1e4) / 100) + 'M';
+    if (a >= 1e3) return 'RM ' + (Math.round(n / 100) / 10) + 'K';
+    return rm(n);
+  }
+  function n1(v) { return (Math.round((v || 0) * 10) / 10).toLocaleString('en-MY'); }
+  function n2(v) { return (Math.round((v || 0) * 100) / 100).toLocaleString('en-MY'); }
+  function pct(p) { return Math.max(0, Math.min(100, Math.round((p || 0) * 1000) / 10)) + '%'; }
+  function dmy(iso) { if (!iso) return ''; var p = iso.split('-'); return (+p[2]) + '/' + (+p[1]); }
+  function niceDate(iso) {
+    if (!iso) return '';
+    var p = iso.split('-'), d = new Date(+p[0], +p[1] - 1, +p[2]), w = (d.getDay() + 6) % 7;
+    if (S.lang === 'en') return ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][w] + ' ' + d.getDate() + ' ' + ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.getMonth()];
+    return (d.getMonth() + 1) + '月' + d.getDate() + '日 ' + t('dowLong')[w];
+  }
+  function toast(msg) {
+    var el = document.getElementById('toast'); el.textContent = msg; el.hidden = false;
+    clearTimeout(toast._t); toast._t = setTimeout(function () { el.hidden = true; }, 2800);
+  }
+  function greet() { var h = new Date().getHours(); return t('greet')[h < 12 ? 0 : h < 18 ? 1 : 2]; }
+  function bar(label, value, max, valText, tick, cls) {
+    return '<div class="bar ' + (cls || '') + '"><div class="lbl">' + esc(label) + '</div><div class="trk"><div class="fil" style="width:' + pct(value / max) + '"></div>' +
+      (tick != null ? '<div class="tick" style="left:' + pct(tick / max) + '"></div>' : '') + '</div><div class="val">' + valText + '</div></div>';
+  }
+
+  /* ---------- API ---------- */
+  function getJSON(u) { return fetch(u, { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) { if (j.error) throw new Error(j.error); return j; }); }
+  var api = {
+    names: function () { return getJSON(API + '?action=names').then(function (j) { return j.names; }); },
+    me: function (auth) {
+      return getJSON(API + '?action=me&name=' + encodeURIComponent(auth.name) + '&pin=' + encodeURIComponent(auth.pin) + '&t=' + Date.now());
+    },
+    post: function (body) {
+      body.name = S.auth.name; body.pin = S.auth.pin;
+      /* text/plain avoids the CORS preflight Apps Script cannot answer */
+      return fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) })
+        .then(function (r) { return r.json(); }).then(function (j) { if (j.error) throw new Error(j.error); return j; });
+    }
+  };
+  function rebuild() {
+    var who = S.as || S.auth.name;
+    var d = FCGCore.build(S.raw.tabs, who, S.raw.today);
+    if (d.error) throw new Error(d.error === 'not_in_roster' ? t('notInRoster', { n: d.name }) : d.error);
+    d.viewer = { name: S.auth.name, admin: !!S.raw.admin };
+    S.data = d;
+  }
+  function reload() { return api.me(S.auth).then(function (raw) { S.raw = raw; rebuild(); render(); }); }
+
+  /* ---------- language ---------- */
+  var $lang = document.getElementById('lang');
+  function paintLang() { $lang.textContent = S.lang === 'zh' ? 'EN' : '中'; }
+  $lang.onclick = function () {
+    S.lang = S.lang === 'zh' ? 'en' : 'zh';
+    try { localStorage.setItem('fcgos.lang', S.lang); } catch (e) {}
+    paintLang();
+    if (S.data) render(); else showLogin();
+  };
+  paintLang();
+
+  /* ---------- login ---------- */
+  function showLogin(msg) {
+    document.getElementById('top').hidden = true;
+    document.getElementById('tabs').hidden = true;
+    $view.innerHTML = '<div class="loading">' + t('loading') + '</div>';
+    api.names().then(function (names) {
+      names = names.slice().sort(function (p, q) { return p.localeCompare(q, 'en', { sensitivity: 'base', numeric: true }); });
+      $view.innerHTML =
+        '<div class="login"><div class="row between"><div class="big"><span class="gold">FCG</span> OS</div><button class="who" id="lang2" type="button">' + (S.lang === 'zh' ? 'EN' : '中') + '</button></div>' +
+        '<p>' + t('tagline') + '</p>' +
+        '<label>' + t('iam') + '</label><select id="lname" class="in"><option value="">' + t('pickName') + '</option>' +
+        names.map(function (n) { return '<option>' + esc(n) + '</option>'; }).join('') + '</select>' +
+        '<label>' + t('pin') + '</label><input id="lpin" class="in" inputmode="numeric" pattern="[0-9]*" maxlength="4" type="password" autocomplete="one-time-code">' +
+        '<div class="err" id="lerr">' + esc(msg || '') + '</div>' +
+        '<button class="primary" id="lgo" type="button">' + t('enter') + '</button>' +
+        '<div class="note" style="text-align:center;margin-top:18px">' + t('iosTip') + '</div></div>';
+      document.getElementById('lang2').onclick = $lang.onclick;
+      var last = null; try { last = JSON.parse(localStorage.getItem('fcgos.last')); } catch (e) {}
+      if (last && names.indexOf(last) >= 0) document.getElementById('lname').value = last;
+      function go() {
+        var n = document.getElementById('lname').value, p = document.getElementById('lpin').value.trim();
+        if (!n || p.length !== 4) { document.getElementById('lerr').textContent = t('needPin'); return; }
+        var b = document.getElementById('lgo'); b.disabled = true; b.textContent = t('loading');
+        S.auth = { name: n, pin: p }; S.as = null;
+        reload().then(function () { localStorage.setItem('fcgos.auth', JSON.stringify(S.auth)); localStorage.setItem('fcgos.last', JSON.stringify(n)); })
+          .catch(function (e) { S.auth = null; showLogin(e.message); });
+      }
+      document.getElementById('lgo').onclick = go;
+      document.getElementById('lpin').onkeydown = function (e) { if (e.key === 'Enter') go(); };
+    }).catch(function (e) { $view.innerHTML = '<div class="empty">' + t('cantConnect') + esc(e.message) + '<br><button class="ghost" onclick="location.reload()" style="margin-top:10px">' + t('retry') + '</button></div>'; });
+  }
+
+  /* ---------- shell ---------- */
+  function render() {
+    var d = S.data;
+    document.getElementById('top').hidden = false;
+    document.getElementById('tabs').hidden = false;
+    document.getElementById('who').textContent = d.viewer.name + (d.viewer.admin ? ' · ' + t('admin') : '');
+    var showPod = d.viewer.admin || d.isLeader;
+    if (S.tab === 'master' && !d.viewer.admin) S.tab = 'today';
+    if (S.tab === 'pod' && !showPod) S.tab = 'today';
+    document.getElementById('app').classList.toggle('wide', S.tab === 'master');
+    Array.prototype.forEach.call(document.querySelectorAll('#tabs button'), function (b) {
+      b.classList.toggle('on', b.dataset.tab === S.tab); b.querySelector('span').textContent = t('tabs')[b.dataset.tab];
+      if (b.dataset.tab === 'master') b.style.display = d.viewer.admin ? '' : 'none';
+      if (b.dataset.tab === 'pod') b.style.display = showPod ? '' : 'none';
+    });
+    var html = '';
+    if (d.viewer.admin && S.tab !== 'master') {
+      html += '<div class="asbar"><span>' + t('viewAs') + '</span><select id="asPick" class="in">' + d.rosterNames.map(function (n) {
+        return '<option' + (n === d.me.name ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('') + '</select></div>';
+    }
+    html += { today: vToday, report: vReport, pod: vPod, team: vTeam, master: vMaster }[S.tab](d);
+    $view.innerHTML = html;
+    var pick = document.getElementById('asPick');
+    if (pick) pick.onchange = function () { S.as = pick.value === S.auth.name ? null : pick.value; S.form = null; rebuild(); render(); };
+    bind[S.tab] && bind[S.tab](d);
+    window.scrollTo(0, 0);
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('#tabs button'), function (b) { b.onclick = function () { go(b.dataset.tab); }; });
+  /* ---------- colour tones ---------- */
+  var THEMES = [
+    { id: 'gold', zh: '黑金（现在）', en: 'Black gold (now)', c: ['#0E0E0E', '#181715', '#D4A030'], tc: '#0E0E0E' },
+    { id: 'midnight', zh: '午夜蓝', en: 'Midnight blue', c: ['#0A1020', '#121A2E', '#4DA3FF'], tc: '#0A1020' },
+    { id: 'emerald', zh: '祖母绿', en: 'Emerald', c: ['#08130F', '#0F1D17', '#2FD08A'], tc: '#08130F' },
+    { id: 'violet', zh: '皇家紫', en: 'Royal violet', c: ['#100B1C', '#181229', '#A78BFA'], tc: '#100B1C' },
+    { id: 'coral', zh: '石墨珊瑚', en: 'Graphite coral', c: ['#121212', '#1C1C1E', '#FF6B4A'], tc: '#121212' },
+    { id: 'ivory', zh: '象牙白金（浅色）', en: 'Ivory gold (light)', c: ['#F6F2EA', '#FFFFFF', '#B7791F'], tc: '#F6F2EA' },
+    { id: 'ios', zh: 'iOS 白蓝（浅色）', en: 'iOS white blue (light)', c: ['#F2F2F7', '#FFFFFF', '#0A84FF'], tc: '#F2F2F7' }
+  ];
+  function applyTheme(id) {
+    var th = THEMES.filter(function (x) { return x.id === id; })[0] || THEMES[0];
+    document.documentElement.setAttribute('data-theme', th.id);
+    var m = document.querySelector('meta[name=theme-color]'); if (m) m.setAttribute('content', th.tc);
+    try { localStorage.setItem('fcgos.theme', th.id); } catch (e) {}
+    return th.id;
+  }
+  var curTheme = 'gold'; try { curTheme = localStorage.getItem('fcgos.theme') || 'gold'; } catch (e) {}
+  curTheme = applyTheme(curTheme);
+  function openThemes() {
+    var el = document.createElement('div'); el.className = 'sheet';
+    function draw() {
+      el.innerHTML = '<div><h3>' + (S.lang === 'en' ? 'Colour tone' : '选配色') + '</h3><div class="sub">' + (S.lang === 'en' ? 'Tap one, the whole app changes. Your choice is kept on this phone.' : '点一个，整个 App 马上换。只存在你这部手机。') + '</div>' +
+        THEMES.map(function (x) {
+          return '<button type="button" class="sw ' + (x.id === curTheme ? 'on' : '') + '" data-t="' + x.id + '"><span class="dots">' + x.c.map(function (c) { return '<i style="background:' + c + '"></i>'; }).join('') + '</span><b>' + x[S.lang === 'en' ? 'en' : 'zh'] + '</b>' + (x.id === curTheme ? '<span class="tick">✓</span>' : '') + '</button>';
+        }).join('') + '</div>';
+      Array.prototype.forEach.call(el.querySelectorAll('.sw'), function (b) { b.onclick = function (ev) { ev.stopPropagation(); curTheme = applyTheme(b.dataset.t); draw(); }; });
+    }
+    el.onclick = function (ev) { if (ev.target === el) document.body.removeChild(el); };
+    draw(); document.body.appendChild(el);
+  }
+  document.getElementById('themeBtn').onclick = openThemes;
+  document.getElementById('who').onclick = function () {
+    if (confirm(t('logout', { n: S.auth.name }))) { localStorage.removeItem('fcgos.auth'); S.auth = null; S.data = null; S.raw = null; S.as = null; showLogin(); }
+  };
+  function go(tab) { S.tab = tab; if (tab === 'report') S.form = null; render(); }
+
+  /* ---------- 今日 = my page ---------- */
+  var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  function monName(key) { var m = +key.slice(5, 7); return S.lang === 'en' ? MON[m - 1] : m + '月'; }
+  function monSub(o) { return t('monSub', { s: n2(o.signedN), p: n2(o.pendN), c: n2(o.cancN) }); }
+  function tile(k, v, sub, cls) { return '<div class="tile"><div class="k">' + k + '</div><div class="v ' + (cls || '') + '">' + v + '</div>' + (sub ? '<div class="s">' + sub + '</div>' : '') + '</div>'; }
+  function vToday(d) {
+    var me = d.me, a = d.act, tr = d.todayReport, tm = me.role === 'tm', noLive = tm && me.name !== 'Pavi';
+    var out = '<div class="card"><div class="hello">' + greet() + (S.lang === 'zh' ? '，' : ', ') + esc(me.name) + '</div><div class="sub">' +
+      '<span class="pill">' + esc(me.rankNow) + '</span> ' + (me.upline ? t('upline', { n: esc(me.upline) }) : t('groupHead')) + ' · ' + niceDate(d.today) +
+      (d.streak ? ' · ' + t('streak', { n: d.streak }) : '') + '</div></div>';
+
+    var fc = d.fcg;
+    out += '<div class="card fcg"><div class="k gold">' + t('fcgH') + '</div>' +
+      '<div class="grid3" style="margin-top:8px">' +
+      '<div class="tile"><div class="k">' + t('fcgHeadsT') + '</div><div class="v">' + t('fcgHeads', { n: fc.heads }) + '</div><div class="mini"><i style="width:' + pct(fc.headsPct) + '"></i></div></div>' +
+      '<div class="tile"><div class="k">' + t('fcgComm') + ' · ' + t('fcgCommT') + '</div><div class="v">' + rmS(fc.comm2026) + '</div><div class="mini"><i style="width:' + pct(fc.groupPct) + '"></i></div></div>' +
+      '<div class="tile"><div class="k">' + t('fcgEach') + '</div><div class="v">' + fc.at100k + ' / ' + fc.salesHeads + '</div><div class="mini"><i style="width:' + pct(fc.salesHeads ? fc.at100k / fc.salesHeads : 0) + '"></i></div></div></div>' +
+      '<div class="sub" style="margin-top:8px">' + t('fcgAt', { n: fc.at100k, m: fc.salesHeads }) + ' · ' + (tm ? '' : t('fcgShare', { p: fc.myShare }) + ' · ') +
+      (fc.year2027 ? t('fcgLive') : t('fcgStart', { n: fc.daysToStart })) + '</div>' +
+      '</div>';
+
+    out += tr
+      ? '<div class="card cta done"><div><b>' + t('ctaDoneT') + '</b><span>' + t('ctaDoneS', { t: esc(tr.ts.slice(11, 16) || '') }) + '</span></div><button class="ghost" data-go="report">' + t('ctaEdit') + '</button></div>'
+      : '<div class="card cta"><div><b>' + t('ctaT') + '</b><span>' + t('ctaS') + '</span></div><button class="go" data-go="report">' + t('ctaGo') + '</button></div>';
+
+    if (d.doFirst) out += '<div class="card first"><div class="k">' + t('first') + '</div><div>' +
+      (d.doFirst.kind === 'convert' ? t('firstConvert', { p: esc(d.doFirst.project), n: n2(d.doFirst.pending) }) : t('firstBook')) + '</div></div>';
+
+    var liveSub = function (x) { return noLive ? '' : t('leadsShort', { n: x.liveLeads }); };
+    out += '<h2>' + t('today') + ' · ' + niceDate(d.today) + ' · ' + (a.today.filled ? '<span class="green">' + t('filled') + '</span>' : '<span class="muted">' + t('notFilled') + '</span>') + '</h2>';
+    out += '<div class="card"><div class="grid4">' +
+      (tm ? '' : tile(t('kBooking'), a.today.booking)) + tile(t('kAppt'), a.today.appt) + tile(t('kTurnup'), a.today.turnup) +
+      (noLive ? tile(t('kLeads'), a.today.leads) : tile(t('kLive'), n1(a.today.live) + '<small> h</small>', liveSub(a.today))) +
+      (tm && !noLive ? tile(t('kLeads'), a.today.leads) : '') + '</div></div>';
+
+    var th = d.thresholds;
+    out += '<h2>' + t('week') + ' · ' + t('weekRange', { a: dmy(a.mon), b: dmy(a.sun) }) + '</h2><div class="card">';
+    out += '<div class="grid4">' +
+      (tm ? '' : tile(t('kBooking'), a.week.booking, t('avg4', { n: n1(a.avg4.booking) }))) +
+      tile(t('kAppt'), a.week.appt, t('avg4', { n: n1(a.avg4.appt) }) + (d.totals.hasList ? '<br>' + t('onList', { n: d.totals.apptWeek }) : '')) +
+      tile(t('kTurnup'), a.week.turnup, t('avg4', { n: n1(a.avg4.turnup) }), a.week.turnupLight) +
+      (noLive ? tile(t('kLeads'), a.week.leads, t('avg4', { n: n1(a.avg4.leads) })) : tile(t('kLive'), n1(a.week.live) + '<small> h</small>', t('avg4', { n: n1(a.avg4.live) }) + '<br>' + liveSub(a.week), a.week.liveLight)) +
+      (tm && !noLive ? tile(t('kLeads'), a.week.leads, t('avg4', { n: n1(a.avg4.leads) })) : '') + '</div>';
+    if (!noLive) {
+      out += '<div class="bars" style="margin-top:12px">' + bar(t('liveBar', { n: th.live[0] }), a.week.live, th.live[0],
+        n1(a.week.live) + ' / ' + th.live[0] + ' h · ' + (a.week.live >= th.live[0] ? '<span class="green">' + t('liveDone') + '</span>' : t('liveGap', { n: n1(th.live[0] - a.week.live) })), th.live[1]) + '</div>';
+    }
+    out += '<div class="strip">' + a.days.map(function (x, i) {
+      var c = x.future ? 'future' : x.filled ? 'filled' : 'missing';
+      return '<div class="d ' + c + (x.isToday ? ' today' : '') + '"><span class="w">' + t('dow')[i] + '</span><span class="dot"></span><span class="n">' + dmy(x.date).split('/')[0] + '</span></div>';
+    }).join('') + '</div>';
+    out += '<div class="legend"><span class="dot filled"></span> ' + t('lgFilled') + ' <span class="dot missing"></span> ' + t('lgMissing') + ' <span class="dot future"></span> ' + t('lgFuture') + ' · ' + t('ribaoDays', { a: a.week.days, b: a.dow }) + '</div>';
+    out += '<div class="swipe"><table class="tbl wide-sm"><thead><tr><th>' + t('thDay') + '</th><th>' + t('thRibao') + '</th>' + (tm ? '' : '<th>' + t('thBooking') + '</th>') + '<th>' + t('thAppt') + '</th><th>' + t('thTurnup') + '</th>' +
+      (noLive ? '' : '<th>' + t('thLive') + '</th><th>' + t('thLiveLeads') + '</th>') + '</tr></thead><tbody>' +
+      a.days.map(function (x, i) {
+        var lbl = t('dowLong')[i] + ' ' + dmy(x.date);
+        if (x.future) return '<tr class="future"><td>' + lbl + '</td><td colspan="6"></td></tr>';
+        return '<tr' + (x.isToday ? ' class="today"' : '') + '><td>' + lbl + (x.isToday ? t('isToday') : '') + '</td>' +
+          '<td>' + (x.filled ? '<span class="green">' + t('lgFilled') + '</span>' : '<span class="red">' + t('lgMissing') + '</span>') + '</td>' + (tm ? '' : '<td>' + x.booking + '</td>') + '<td>' + x.appt + '</td><td>' + x.turnup + '</td>' +
+          (noLive ? '' : '<td>' + n1(x.live) + '</td><td>' + x.liveLeads + '</td>') + '</tr>';
+      }).join('') + '</tbody></table></div>';
+    out += '<div class="note">' + t('weekNote') + '</div></div>';
+
+    if (!tm && d.months) {
+      var mo = d.months, lc = mo.lastCase ? dmy(mo.lastCase) : '–';
+      out += '<h2>' + t('monH') + '</h2><div class="card">';
+      if (!mo.has) out += '<div class="note">' + t('monNone') + '</div>';
+      else out += '<div class="grid2">' +
+        tile(t('monLast', { m: monName(mo.prevKey) }), n2(mo.prev.n), rm(mo.prev.rm) + '<br>' + monSub(mo.prev)) +
+        tile(t('monCur', { m: monName(mo.curKey), d: dmy(d.today) }), n2(mo.cur.n), rm(mo.cur.rm) + '<br>' + monSub(mo.cur)) + '</div>' +
+        '<div class="note">' + t('monNote', { e: esc(mo.erpDate || '–'), l: lc }) + '</div>';
+      out += '</div>';
+    }
+    var tt = d.totals;
+    out += '<h2>' + t('totH', { y: d.today.slice(0, 4) }) + '</h2><div class="card"><div class="grid2">' +
+      tile(t('totAppt'), tt.hasList ? tt.apptYear : '–', tt.apptUpcoming ? t('totUp', { n: tt.apptUpcoming }) : '') +
+      tile(t('totTU'), tt.turnupYear, tt.turnupSince ? t('totSince', { d: dmy(tt.turnupSince) }) : t('totNone')) + '</div>' +
+      '<div class="note">' + t('totNote') + '</div></div>';
+
+    if (tm) { out += '<div class="note" style="text-align:center">' + t('tmNote', { live: noLive ? '' : t('tmLive') }) + '</div>'; return out; }
+
+    var m = d.money, rp = d.ramp;
+    if (rp && rp.showMs && rp.milestones.length) {
+      out += '<h2>' + t('msH', { d: rp.tenure }) + '</h2><div class="card">' + rp.milestones.map(function (x) {
+        var st = x.done ? (x.late ? 'warn' : 'ok') : x.overdue ? 'bad' : '', ic = x.done ? '✓' : x.overdue ? '!' : '○';
+        var sub = x.done ? t(x.late ? 'msLate' : 'msDone', { n: x.doneDay }) : x.overdue ? t('msOver', { d: x.day }) : t('msLeft', { d: x.day, n: x.left });
+        return '<div class="msr ' + st + '"><span class="msi">' + ic + '</span><span><b>' + t('ms' + x.key.charAt(0).toUpperCase() + x.key.slice(1)) + '</b><br><small>' + sub + '</small></span></div>';
+      }).join('') + '<div class="note">' + t('msNote') + '</div></div>';
+    }
+    out += '<h2>' + t('cashH') + '</h2><div class="card"><div class="big">' + rm(m.year) + '</div>' +
+      '<div class="bars">' + bar('RM100K', m.year, m.target, (m.ahead ? '<span class="green">' + t('ahead') + '</span> ' : '<span class="red">' + t('behind') + '</span> ') + rm(m.diff), m.pace) + '</div>' +
+      '<div class="note">' + (rp && rp.isNew ? t('cashNoteNew', { j: dmy(rp.join), lag: rp.lagDays, left: rp.lagLeft > 0 ? t('cashLeft', { n: rp.lagLeft }) : t('cashStarted') }) : t('cashNote')) + '</div></div>';
+
+    var rk = d.rank;
+    out += '<h2>' + t('rankH') + '</h2><div class="card"><div class="bars">' + rk.bars.map(function (b) {
+      return bar(t('rankBar')[b.key], b.value, b.max, b.done ? '<span class="green">✓ ' + rm(b.value) + '</span>' : rm(b.value), null, b.done ? 'done' : '');
+    }).join('') + '</div>' +
+      '<div class="rule">' + t('ruleSays') + '<b class="gold">' + esc(rk.rule) + '</b>' + (rk.drops ? ' <span class="pill r">' + t('lowerThan', { r: esc(me.rankNow) }) + '</span>' : '') +
+      (rk.gap ? ' · ' + t('gapTo', { rm: rm(rk.gap), r: rk.gapTo }) : '') + '</div>' +
+      '<div class="note">' + t('rankNote') + '</div></div>';
+
+    var g = d.gdv;
+    out += '<h2>' + t('gdvH') + '</h2><div class="card"><div class="big">' + rm(g.value) + '</div><div class="sub">' + t('gdvSub', { a: n2(g.cases), b: n2(g.pendingCases) }) + ' · ' +
+      (g.next ? t('gdvNext', { l: t('gdvLabel')[g.next.label], rm: rmS(g.next.gap) }) : t('gdvAll')) + '</div>' +
+      '<div class="bars" style="margin-top:10px">' + g.ladder.map(function (x) {
+        return bar(rmS(x.rm).replace('RM ', '') + ' ' + t('gdvLabel')[x.label], x.pct, 1, x.done ? '<span class="green">' + t('done') + '</span>' : t('toGo', { rm: rmS(x.gap) }), null, x.done ? 'done' : x.next ? 'next' : '');
+      }).join('') + '</div><div class="note">' + t('gdvNote') + '</div></div>';
+
+    var prow = function (p, cls) {
+      return '<tr class="' + (cls || '') + '"><td>' + (p.total ? t('pSum') : esc(p.project)) + '</td><td><b>' + n2(p.totalN) + '</b></td><td>' + rmS(p.totalRM) + '</td><td class="g">' + n2(p.convertN) + '</td><td class="g">' + rmS(p.convertRM) + '</td>' +
+        '<td>' + n2(p.pendingN) + '</td><td>' + rmS(p.pendingRM) + '</td><td class="r">' + n2(p.cancelN) + '</td><td class="r">' + rmS(p.cancelRM) + '</td></tr>';
+    };
+    out += '<h2>' + t('projH', { d: esc(me.erpDate) }) + '</h2><div class="card">' + (d.projects.length ?
+      '<div class="swipe"><table class="tbl wide"><thead><tr><th>' + t('pProject') + '</th><th>' + t('pTotal') + '</th><th>' + t('pTotalRM') + '</th><th class="g">' + t('pSigned') + '</th><th class="g">' + t('pSignedRM') + '</th><th>' + t('pPending') + '</th><th>' + t('pPendingRM') + '</th><th class="r">' + t('pCancel') + '</th><th class="r">' + t('pCancelRM') + '</th></tr></thead><tbody>' +
+      d.projects.map(function (p) { return prow(p); }).join('') + prow(d.projectTotal, 'total') + '</tbody></table></div><div class="hint">' + t('swipe') + '</div>' : '<div class="empty">' + t('noProj') + '</div>') +
+      (d.otherSales && d.otherSales.convertN ? '<div class="note">' + t('otherNote', { n: n2(d.otherSales.convertN), rm: rmS(d.otherSales.convertRM) }) + '</div>' : '') +
+      '<div class="note">' + t('projNote') + '</div></div>';
+    return out;
+  }
+  function bind_today() {
+    Array.prototype.forEach.call(document.querySelectorAll('[data-go]'), function (b) { b.onclick = function () { go(b.dataset.go); }; });
+  }
+
+  /* ---------- 日报: the Form's fields in Form order, + LIVE leads after LIVE hours ---------- */
+  var STEP1 = [['contacts', 1], ['appts', 1], ['turnups', 1], ['bookIn', 1], ['bookClose', 1], ['spa', 1], ['live', 0.5], ['liveLeads', 1]];
+  var STEP2 = [['recruit', 1]];
+  var STEP3 = [['adLeads', 1]];
+  function blankForm(date) {
+    var f = { date: date, wafcg: null, adSpend: 0, block: '' };
+    STEP1.concat(STEP2, STEP3).forEach(function (x) { f[x[0]] = 0; });
+    return f;
+  }
+  function stepper(x, f) {
+    var sub = t('fs')[x[0]];
+    return '<div class="field"><label>' + t('f')[x[0]] + (sub ? '<small>' + sub + '</small>' : '') + '</label>' +
+      '<div class="step"><button type="button" data-k="' + x[0] + '" data-d="-' + x[1] + '">−</button><output id="o_' + x[0] + '">' + f[x[0]] + '</output>' +
+      '<button type="button" data-k="' + x[0] + '" data-d="' + x[1] + '">+</button></div></div>';
+  }
+  function vReport(d) {
+    if (d.viewer.admin && S.as && S.as !== d.viewer.name) return '<div class="empty">' + t('onlyOwn', { n: esc(d.viewer.name) }) + '</div>';
+    var date = S.reportDay === 'today' ? d.today : FCGCore.addDays(d.today, -1);
+    var existing = S.reportDay === 'today' ? d.todayReport : d.yesterdayReport;
+    if (!S.form || S.form.date !== date) {
+      S.form = blankForm(date);
+      if (existing) for (var k in existing) if (k in S.form) S.form[k] = existing[k];
+    }
+    var f = S.form;
+    var out = '<div class="pghead"><h1>' + t('repTitle') + '</h1><div class="seg small"><button data-day="today" class="' + (S.reportDay === 'today' ? 'on' : '') + '">' + t('dToday', { d: dmy(d.today) }) + '</button>' +
+      '<button data-day="yesterday" class="' + (S.reportDay === 'yesterday' ? 'on' : '') + '">' + t('dYesterday') + '</button></div></div>';
+    out += '<div class="sub" style="margin:0 4px 10px">' + niceDate(date) + (existing ? ' · <b class="green">' + t('submitted') + '</b>' : '') + '</div>';
+    out += '<h2>' + t('repHead') + '</h2><div class="card">' + STEP1.map(function (x) { return stepper(x, f); }).join('') +
+      '<div class="field"><label>' + t('f').wafcg + '</label><div class="yn"><button type="button" data-yn="1" class="y ' + (f.wafcg === true ? 'on' : '') + '">' + t('yes') + '</button>' +
+      '<button type="button" data-yn="0" class="n ' + (f.wafcg === false ? 'on' : '') + '">' + t('no') + '</button></div></div>' +
+      STEP2.map(function (x) { return stepper(x, f); }).join('') +
+      '<div class="field"><label>' + t('f').adSpend + '<small>' + t('fs').adSpend + '</small></label><input id="adSpend" class="in small" inputmode="decimal" value="' + (f.adSpend || '') + '" placeholder="0"></div>' +
+      STEP3.map(function (x) { return stepper(x, f); }).join('') + '</div>';
+    out += '<div class="card"><label class="sub">' + t('f').block + ' ' + t('blockSub') + '</label>' +
+      '<textarea id="block" class="in" rows="2" style="margin-top:6px" placeholder="' + esc(t('blockPh')) + '">' + esc(f.block) + '</textarea></div>';
+    out += '<div class="note" style="text-align:center">' + t('sendNote') + '</div><div class="sendbar"><button class="primary" id="send" type="button">' + (existing ? t('update') : t('send')) + '</button>' +
+      '<div class="sendnote">' + niceDate(date) + ' · ' + t('sendShort') + '</div></div>';
+    return out;
+  }
+  function bind_report() {
+    Array.prototype.forEach.call(document.querySelectorAll('[data-day]'), function (b) {
+      b.onclick = function () { S.reportDay = b.dataset.day; S.form = null; render(); };
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('.step button'), function (b) {
+      b.onclick = function () {
+        var k = b.dataset.k, v = Math.max(0, Math.round((S.form[k] + parseFloat(b.dataset.d)) * 10) / 10);
+        S.form[k] = v; document.getElementById('o_' + k).textContent = v;
+      };
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-yn]'), function (b) {
+      b.onclick = function () {
+        S.form.wafcg = b.dataset.yn === '1';
+        Array.prototype.forEach.call(document.querySelectorAll('[data-yn]'), function (x) { x.classList.toggle('on', x === b); });
+      };
+    });
+    var send = document.getElementById('send');
+    if (!send) return;
+    send.onclick = function () {
+      var f = S.form;
+      f.adSpend = parseFloat(document.getElementById('adSpend').value) || 0;
+      f.block = document.getElementById('block').value.trim();
+      if (f.wafcg === null) { toast(t('pickYn')); window.scrollTo(0, 0); return; }
+      var btn = this; btn.disabled = true; btn.textContent = t('sending');
+      api.post({ action: 'report', report: f }).then(reload).then(function () {
+        S.tab = 'today'; render(); toast(S.data.streak > 1 ? t('sentStreak', { n: S.data.streak }) : t('sent'));
+      }).catch(function (e) { btn.disabled = false; btn.textContent = t('again'); toast(t('failed') + e.message); });
+    };
+  }
+
+  /* ---------- 团队: activity only ---------- */
+  function vTeam(d) {
+    var any = d.board.some(function (x) { return x.days; });
+    var out = '<h2>' + t('teamH') + '</h2><div class="card">' +
+      '<div class="swipe"><table class="tbl wide-sm"><thead><tr><th>' + t('tWho') + '</th><th>' + t('thRibao') + '</th><th>' + t('thBooking') + '</th><th>' + t('thAppt') + '</th><th>' + t('thTurnup') + '</th><th>' + t('thLive') + '</th><th>' + t('thLiveLeads') + '</th></tr></thead><tbody>' +
+      d.board.map(function (x) {
+        var noLive = x.role === 'tm' && x.name !== 'Pavi';
+        return '<tr class="' + (x.name === d.me.name ? 'me' : '') + '"><td>' + esc(x.name) + (x.role === 'tm' ? ' <small>TM</small>' : '') + (x.todayFilled ? ' <span class="green">●</span>' : '') + '</td>' +
+          '<td>' + x.days + '/' + x.dow + '</td><td>' + (x.role === 'tm' ? '–' : x.booking) + '</td><td>' + x.appt + '</td>' +
+          '<td><span class="light ' + x.turnupLight + '"></span>' + x.turnup + '</td>' +
+          '<td>' + (noLive ? '–' : '<span class="light ' + x.liveLight + '"></span>' + n1(x.live)) + '</td><td>' + (noLive ? '–' : x.liveLeads) + '</td></tr>';
+      }).join('') + '</tbody></table></div>' +
+      (any ? '' : '<div class="empty">' + t('noneYet') + '</div>') + '</div>' +
+      '<div class="note">' + t('teamNote', { a: d.thresholds.turnup[0], b: d.thresholds.turnup[1], c: d.thresholds.live[0], d: d.thresholds.live[1] }) + '</div>';
+    return out;
+  }
+
+
+  /* ---------- 我的组 / My pod: Leader page (18 Dec 2026). Activity only, never money ---------- */
+  function podPrompt(m) {
+    var f = m.flags;
+    if (f.quiet) return m.silent === null ? t('p1Never') : t('p1Quiet', { n: m.silent });
+    if (f.noAppt) return t('p1NoAppt');
+    if (f.lowTurnup) return t('p1Turn');
+    if (f.newMiss) return t('p1New', { d: m.ramp.tenure, m: t('ms' + m.ramp.miss.charAt(0).toUpperCase() + m.ramp.miss.slice(1)) });
+    if (f.block) return t('p1Block', { b: esc(m.block.text) });
+    return t('p1Ok');
+  }
+  function podFlags(m) {
+    var o = '';
+    if (m.flags.quiet) o += '<span class="pill r">' + t('fQuiet') + '</span> ';
+    if (m.flags.newMiss) o += '<span class="pill y">' + t('fNew') + '</span> ';
+    if (m.flags.noAppt) o += '<span class="pill r">' + t('fNoAppt') + '</span> ';
+    if (m.flags.lowTurnup) o += '<span class="pill y">' + t('fTurn') + '</span> ';
+    if (m.flags.block) o += '<span class="pill y">' + t('fBlock') + '</span> ';
+    return o || '<span class="pill g">' + t('podOk') + '</span>';
+  }
+  function podCard(m, d) {
+    var last = m.silent === null ? t('lastNever') : m.silent === 0 ? t('lastToday') : m.silent === 1 ? t('lastYst') : t('lastDays', { d: dmy(m.last), n: m.silent });
+    return '<div class="card pm' + (m.red ? ' alert' : '') + '">' +
+      '<div class="pmh"><b>' + esc(m.name) + '</b>' + (m.role === 'tm' ? ' <small>TM</small>' : '') + (m.rank ? ' <small>' + esc(m.rank) + '</small>' : '') +
+      (m.via ? ' <small>' + t('podVia', { n: esc(m.via) }) + '</small>' : '') + (m.ramp && m.ramp.watch ? ' <small>' + t('tagNew', { d: m.ramp.tenure }) + '</small>' : '') + (m.today.filled ? ' <span class="green">●</span>' : '') + '</div>' +
+      '<div class="pmf">' + podFlags(m) + '</div>' +
+      '<div class="strip pms">' + m.days.map(function (x, i) {
+        var cls = x.future ? 'future' : x.filled ? 'filled' : 'missing';
+        return '<div class="d ' + cls + (x.isToday ? ' today' : '') + '"><span class="dot"></span></div>';
+      }).join('') + '</div>' +
+      '<div class="note">' + last + '</div>' +
+      '<div class="note">' + t('weekLine', { a: m.week.appt, u: m.week.turnup, b: m.role === 'tm' ? '–' : m.week.booking }) + '</div>' +
+      (m.block ? '<div class="pmb"><small>' + t('blockLabel') + ' · ' + dmy(m.block.date) + '</small><br>' + esc(m.block.text) + '</div>' : '') +
+      '<div class="pmo"><small>' + t('oneH') + '</small><br>' + podPrompt(m) + '</div></div>';
+  }
+  function vPod(d) {
+    var p = d.pod, s = p.sum;
+    if (!p.members.length) {
+      var msg = d.viewer.admin && d.me.name !== d.viewer.name ? t('podNoAdmin')
+        : (RANKS_LEAD[d.me.rankNow] ? t('podEmptyPre', { r: esc(d.me.rankNow) }) : t('podEmpty'));
+      return '<h2>' + t('podH', { n: 0 }) + '</h2><div class="card"><div class="empty">' + msg + '</div></div>';
+    }
+    var need = p.members.filter(function (m) { return m.red; });
+    var out = '<h2>' + t('podH', { n: s.n }) + '</h2><div class="note" style="margin:-6px 0 10px">' + t('podSub') + '</div>' +
+      '<div class="card"><div class="grid4">' +
+      tile(t('podFiled'), s.filledToday + '<small>/' + s.n + '</small>', '', s.filledToday === s.n ? 'ok' : '') +
+      tile(t('podRed'), s.red, '', s.red ? 'bad' : 'ok') +
+      tile(t('podAppt'), s.appt, '') + tile(t('podTurn'), s.turnup, '') + '</div>' +
+      '<div class="note">' + t('podBook') + ' ' + s.booking + ' · ' + t('podLegend') + '</div></div>';
+    if (need.length) out += '<h2>' + t('podNeed') + '</h2>' + need.map(function (m) { return podCard(m, d); }).join('');
+    var ok = p.members.filter(function (m) { return !m.red; });
+    if (ok.length) out += '<h2>' + (need.length ? t('podOk') : t('podAll')) + '</h2>' + ok.map(function (m) { return podCard(m, d); }).join('');
+    return out;
+  }
+  var RANKS_LEAD = { 'Pre leader': 1, 'Leader': 1, 'Prime leader': 1, 'Project manager': 1, 'Project director': 1 };
+
+
+  /* ---------- 公司 / Company: top of 总览, Felix only (19 Dec 2026) ---------- */
+  function vCompany(d) {
+    var c = FCGCore.company(S.raw.tabs, S.raw.today), fc = d.fcg, out = '<h2>' + t('coH') + '</h2><div class="note" style="margin:-6px 0 10px">' + t('coSub') + '</div>';
+    var flagTxt = function (p) {
+      var f = []; if (p.flags.quiet) f.push(t('fQuiet')); if (p.flags.noAppt) f.push(t('fNoAppt')); if (p.flags.lowTurnup) f.push(t('fTurn')); if (p.flags.block) f.push(t('fBlock'));
+      return esc(p.name) + ' <small>' + f.join(' · ') + '</small>';
+    };
+    var any = false, ex = '';
+    c.redGroups.forEach(function (g) {
+      any = true;
+      ex += '<div class="exr jump" data-podof="' + esc(g.upline) + '"><b>' + (g.top && g.upline === d.viewer.name ? t('coRedYou', { n: g.people.length }) : t('coRedLine', { u: esc(g.upline), n: g.people.length })) + '</b>' +
+        '<div class="exs">' + g.people.map(flagTxt).join('<br>') + '</div></div>';
+    });
+    if (c.noPod.length) { any = true; ex += '<div class="exr"><b>' + t('coNoPod') + '</b><div class="exs">' + c.noPod.map(esc).join(' · ') + '<br><small>' + t('coNoPodNote') + '</small></div></div>'; }
+    if (c.drops.length) { any = true; ex += '<div class="exr"><b>' + t('coDrop') + '</b><div class="exs">' + c.drops.map(function (x) { return esc(x.name) + ' <small>' + esc(x.from) + ' → ' + esc(x.to) + '</small>'; }).join('<br>') + '</div></div>'; }
+    if (c.behindN) { any = true; ex += '<div class="exr"><b>' + t('coBehind', { n: c.behindN }) + '</b><div class="exs">' + c.behind.map(function (x) { return esc(x.name) + ' <small>' + rmS(x.year) + ' · −' + rmS(x.gap).replace('RM ', '') + '</small>'; }).join('<br>') + '</div></div>'; }
+    if (c.newMiss.length) { any = true; ex += '<div class="exr"><b>' + t('coNew') + '</b><div class="exs">' + c.newMiss.map(function (x) { return esc(x.name) + ' <small>' + t('coNewItem', { d: x.days, m: t('ms' + x.miss.charAt(0).toUpperCase() + x.miss.slice(1)) }) + '</small>'; }).join('<br>') + '</div></div>'; }
+    out += '<div class="card">' + (any ? ex : '<div class="empty">' + t('coNone') + '</div>') + '</div>';
+
+    /* pipeline */
+    var pl = c.pipeline, pt = pl.total;
+    if (pl.has) {
+      out += '<h2>' + t('pipeH') + '</h2><div class="card"><div class="grid4">' +
+        tile(t('pipeBook'), n1(pt.totalN), rmS(pt.totalRM)) + tile(t('pipeSigned'), n1(pt.convertN), rmS(pt.convertRM), 'ok') +
+        tile(t('pipePend'), n1(pt.pendingN), t('pipeRM', { p: rmS(pt.pendingRM) }), 'warn') + tile(t('pipeCancel'), n1(pt.cancelN), t('pipeRate', { p: Math.round(pt.cancelRate * 100) }), pt.cancelRate >= 0.3 ? 'bad' : '') + '</div>' +
+        '<div class="swipe"><table class="tbl"><thead><tr><th>' + t('pipeProj') + '</th><th>' + t('pipePend') + '</th><th>' + t('pipeSigned') + '</th><th>' + t('pipeCr') + '</th></tr></thead><tbody>' +
+        pl.projects.map(function (p) {
+          return '<tr><td>' + esc(p.project) + '</td><td>' + n1(p.pendingN) + ' · ' + rmS(p.pendingRM) + '</td><td>' + n1(p.convertN) + '</td><td class="' + (p.cancelRate >= 0.3 && p.totalN >= 2 ? 'red' : '') + '">' + Math.round(p.cancelRate * 100) + '%</td></tr>';
+        }).join('') + '</tbody></table></div><div class="note">' + t('pipeNote', { n: n1(pl.otherN) }) + '</div></div>';
+    }
+
+    /* people */
+    var pp = c.people;
+    out += '<h2>' + t('pplH') + '</h2><div class="card"><div class="grid4">' +
+      tile(t('pplHeadsCol'), pp.heads + '<small>/' + pp.target + '</small>', pp.sales + ' sales · ' + pp.tm + ' TM') +
+      tile(t('pplActive'), pp.activeWeek + '<small>/' + pp.heads + '</small>', '', pp.activeWeek === pp.heads ? 'ok' : 'warn') +
+      tile(t('pplToday'), pp.filledToday + '<small>/' + pp.heads + '</small>', '') + tile(t('pplRecruit'), pp.recruitWeek + ' / ' + pp.recruitMonth, '') + '</div>' +
+      (pp.spendMonth ? '<div class="note">' + t('pplCpl', { c: n2(pp.cpl) }) + '</div>' : '') +
+      '<div class="swipe"><table class="tbl"><thead><tr><th>' + t('pplLine') + '</th><th>' + t('pplHeadsCol') + '</th><th>' + t('pplYear') + '</th><th>' + t('pplAt') + '</th><th>' + t('pplAct') + '</th></tr></thead><tbody>' +
+      pp.lines.map(function (l) { return '<tr><td>' + esc(l.line) + '</td><td>' + l.heads + '</td><td>' + rmS(l.year) + '</td><td>' + l.at100k + '</td><td>' + l.active + '/' + l.heads + '</td></tr>'; }).join('') + '</tbody></table></div>' +
+      (c.hasJoin ? '<div class="note">' + t('pplTenure', { a: c.buckets[0], b: c.buckets[1], c: c.buckets[2], d: c.buckets[3] }) + '</div>' : '<div class="note">' + t('pplNoJoin') + '</div>') + '</div>';
+
+    /* leaders */
+    var ld = c.leaders.filter(function (x) { return !x.top; });
+    if (ld.length) {
+      out += '<h2>' + t('ldrH') + '</h2><div class="card"><div class="swipe"><table class="tbl"><thead><tr><th>' + t('ldrWho') + '</th><th>' + t('ldrMem') + '</th><th>' + t('ldrAt') + '</th><th>' + t('ldrYear') + '</th><th>' + t('ldrRed') + '</th></tr></thead><tbody>' +
+        ld.map(function (x) { return '<tr class="jump" data-podof="' + esc(x.name) + '"><td>' + esc(x.name) + ' <small>' + esc(x.rank) + '</small></td><td>' + x.members + '</td><td>' + x.memberAt100k + '/' + x.sales + '</td><td>' + rmS(x.memberYear) + '</td><td class="' + (x.red ? 'red' : '') + '">' + x.red + '</td></tr>'; }).join('') +
+        '</tbody></table></div></div>';
+    }
+    return out + '<h2>' + t('allH') + '</h2>';
+  }
+
+  /* ---------- 总览 / Master: Felix only, everyone side by side (money included, so admin-only) ---------- */
+  function vMaster(d) {
+    var rows = d.rosterNames.map(function (n) { var x = FCGCore.build(S.raw.tabs, n, S.raw.today); return x.error ? null : x; }).filter(Boolean);
+    rows.sort(function (a, b) { return a.me.name.localeCompare(b.me.name, 'en', { sensitivity: 'base', numeric: true }); });
+    var fc = d.fcg, filled = rows.filter(function (x) { return x.act.today.filled; }).length;
+    var cash = 0, gdv = 0, pend = 0;
+    rows.forEach(function (x) { if (x.money) cash += x.money.year; if (x.gdv) { gdv += x.gdv.value; pend += x.gdv.pendingCases; } });
+    var out = vCompany(d) + '<h2>' + t('mH') + '</h2><div class="card"><div class="grid3">' +
+      '<div class="tile"><div class="k">' + t('fcgHeadsT') + '</div><div class="v">' + t('mHeads', { n: fc.heads }) + '</div><div class="mini"><i style="width:' + pct(fc.headsPct) + '"></i></div></div>' +
+      '<div class="tile"><div class="k">' + t('mGroup', { c: rmS(fc.comm2026) }) + '</div><div class="v">' + pct(fc.groupPct).replace('.0', '') + '</div><div class="mini"><i style="width:' + pct(fc.groupPct) + '"></i></div></div>' +
+      '<div class="tile"><div class="k">' + t('mPast', { a: fc.at100k, b: fc.salesHeads }) + '</div><div class="v">' + fc.at100k + ' / ' + fc.salesHeads + '</div><div class="mini"><i style="width:' + pct(fc.salesHeads ? fc.at100k / fc.salesHeads : 0) + '"></i></div></div></div>' +
+      '<div class="sub" style="margin-top:8px">' + t('mFilled', { a: filled, b: rows.length }) + ' · ' + t('mPendAll', { n: n2(pend) }) + ' · GDV ' + rmS(gdv) + '</div></div>';
+    out += '<div class="card"><div class="swipe"><table class="tbl wide wide-xl"><thead><tr><th>' + t('mWho') + '</th><th>' + t('mCash') + '</th><th>' + t('mPace') + '</th><th class="rk">' + t('mRank') + '</th><th>' + t('mGdv') + '</th><th>' + t('mPend') + '</th><th>' + t('mToday') + '</th><th>' + t('mApptR') + '</th><th>' + t('mApptL') + '</th><th>' + t('mTU') + '</th></tr></thead><tbody>' +
+      rows.map(function (x) {
+        var m = x.money, g = x.gdv, rk = x.rank, a = x.act.week, tt = x.totals;
+        var rank = rk && !rk.prime ? (rk.rule !== x.me.rankNow ? esc(x.me.rankNow) + ' <span class="' + (rk.drops ? 'r' : 'g') + '">' + (rk.drops ? '↓ ' : '↑ ') + esc(rk.rule) + '</span>' : esc(x.me.rankNow)) : esc(x.me.rankNow);
+        return '<tr class="mrow" data-who="' + esc(x.me.name) + '"><td>' + esc(x.me.name) + (x.me.role === 'tm' ? ' <small>TM</small>' : '') + (x.ramp && x.ramp.isNew ? ' <small>' + (S.lang === 'en' ? 'new' : '新') + '</small>' : '') + '</td>' +
+          '<td>' + (m ? rmS(m.year) : '–') + '</td>' +
+          '<td>' + (m ? '<span class="' + (m.ahead ? 'g' : 'r') + '">' + (m.ahead ? '+' : '−') + rmS(Math.abs(m.diff)).replace('RM ', '') + '</span>' : '–') + '</td>' +
+          '<td class="rk">' + rank + '</td><td>' + (g ? rmS(g.value) : '–') + '</td><td>' + (g ? n2(g.pendingCases) : '–') + '</td>' +
+          '<td>' + (x.act.today.filled ? '<span class="green">●</span>' : '<span class="red">○</span>') + '</td>' +
+          '<td>' + a.appt + '</td><td>' + (tt.hasList ? tt.apptWeek : '–') + '</td><td>' + a.turnup + '</td></tr>';
+      }).join('') +
+      '<tr class="total"><td>' + t('mSum') + '</td><td>' + rmS(cash) + '</td><td></td><td></td><td>' + rmS(gdv) + '</td><td>' + n2(pend) + '</td><td>' + filled + '/' + rows.length + '</td><td></td><td></td><td></td></tr>' +
+      '</tbody></table></div><div class="hint">' + t('swipe') + ' · ' + t('mTap') + '</div><div class="note">' + t('mNote') + '</div></div>';
+    /* ---- booking by month: last month and this month, everyone ---- */
+    var m0 = rows[0].months;
+    if (m0 && m0.has) {
+      var mSales = rows.filter(function (x) { return x.me.role !== 'tm'; }), mTele = rows.filter(function (x) { return x.me.role === 'tm'; });
+      var sum = function (list, k, key) { return list.reduce(function (s, x) { return s + (x.months ? x.months[key][k] : 0); }, 0); };
+      var mrow = function (x) {
+        var tm = x.me.role === 'tm', mm = x.months;
+        return '<tr class="mrow" data-who="' + esc(x.me.name) + '"><td>' + esc(x.me.name) + (tm ? ' <small>TM</small>' : '') + '</td>' +
+          (tm || !mm ? '<td>–</td><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td>' :
+          '<td>' + n2(mm.prev.n) + '</td><td>' + rmS(mm.prev.rm) + '</td><td><b>' + n2(mm.cur.n) + '</b></td><td><b>' + rmS(mm.cur.rm) + '</b></td><td class="g">' + n2(mm.cur.signedN) + '</td><td>' + n2(mm.cur.pendN) + '</td><td class="r">' + n2(mm.cur.cancN) + '</td>') + '</tr>';
+      };
+      var tot = '<tr class="total grand"><td>' + t('mmTeam') + '</td><td>' + n2(sum(mSales, 'n', 'prev')) + '</td><td>' + rmS(sum(mSales, 'rm', 'prev')) + '</td><td>' + n2(sum(mSales, 'n', 'cur')) + '</td><td>' + rmS(sum(mSales, 'rm', 'cur')) + '</td><td>' + n2(sum(mSales, 'signedN', 'cur')) + '</td><td>' + n2(sum(mSales, 'pendN', 'cur')) + '</td><td>' + n2(sum(mSales, 'cancN', 'cur')) + '</td></tr>';
+      out += '<h2>' + t('bmH') + '</h2><div class="card"><div class="swipe"><table class="tbl wide"><thead><tr><th>' + t('mmWho') + '</th><th>' + monName(m0.prevKey) + ' ' + t('mmBook') + '</th><th>' + monName(m0.prevKey) + ' ' + t('mmRM') + '</th><th>' + monName(m0.curKey) + ' ' + t('mmBook') + '</th><th>' + monName(m0.curKey) + ' ' + t('mmRM') + '</th><th class="g">' + t('mmSigned') + '</th><th>' + t('mmPend') + '</th><th class="r">' + t('mmCanc') + '</th></tr></thead><tbody>' +
+        mSales.map(mrow).join('') + tot + mTele.map(mrow).join('') +
+        '</tbody></table></div><div class="hint">' + t('swipe') + '</div><div class="note">' + t('mmNote', { n: rows.length, e: esc(m0.erpDate || '–'), l: m0.lastCase ? dmy(m0.lastCase) : '–' }) + '</div></div>';
+    }
+    /* ---- total outcome: everyone, telemarketers included, with sales / tele / all subtotals ---- */
+    var yr = d.today.slice(0, 4), appts = ((S.raw.tabs.appts) || []).filter(function (r) { return String(r[0]).slice(0, 4) === yr; });
+    function uniq(names) { var set = {}; names.forEach(function (n) { set[n] = 1; }); return appts.filter(function (r) { return String(r[2]).split('|').some(function (n) { return set[n]; }); }).length; }
+    var sales = rows.filter(function (x) { return x.me.role !== 'tm'; }), tele = rows.filter(function (x) { return x.me.role === 'tm'; });
+    function agg(list) {
+      var s = { tu: 0, book: 0, signed: 0, signedRM: 0, cancel: 0 };
+      list.forEach(function (x) { s.tu += x.totals.turnupYear; var p = x.projectTotal; if (p) { s.book += p.totalN; s.signed += p.convertN; s.signedRM += p.convertRM; s.cancel += p.cancelN; } });
+      return s;
+    }
+    function orow(x) {
+      var tt = x.totals, p = x.projectTotal, tm = x.me.role === 'tm';
+      return '<tr class="mrow" data-who="' + esc(x.me.name) + '"><td>' + esc(x.me.name) + (tm ? ' <small>TM</small>' : '') + '</td><td>' + (tt.hasList ? tt.apptYear : '–') + '</td><td>' + tt.turnupYear + '</td>' +
+        '<td>' + (p ? n2(p.totalN) : '–') + '</td><td class="g">' + (p ? n2(p.convertN) : '–') + '</td><td class="g">' + (p ? rmS(p.convertRM) : '–') + '</td><td class="r">' + (p ? n2(p.cancelN) : '–') + '</td></tr>';
+    }
+    function osum(label, list, names, cls) {
+      var s = agg(list), hasErp = list.some(function (x) { return x.projectTotal; });
+      return '<tr class="total ' + (cls || '') + '"><td>' + label + '</td><td>' + uniq(names) + '</td><td>' + s.tu + '</td><td>' + (hasErp ? n2(s.book) : '–') + '</td><td>' + (hasErp ? n2(s.signed) : '–') + '</td><td>' + (hasErp ? rmS(s.signedRM) : '–') + '</td><td>' + (hasErp ? n2(s.cancel) : '–') + '</td></tr>';
+    }
+    var sNames = sales.map(function (x) { return x.me.name; }), tNames = tele.map(function (x) { return x.me.name; });
+    out += '<h2>' + t('oH') + ' · ' + yr + '</h2><div class="card"><div class="swipe"><table class="tbl wide"><thead><tr><th>' + t('mWho') + '</th><th>' + t('oAppt') + '</th><th>' + t('oTU') + '</th><th>' + t('oBook') + '</th><th class="g">' + t('oSigned') + '</th><th class="g">' + t('oSignedRM') + '</th><th class="r">' + t('oCancel') + '</th></tr></thead><tbody>' +
+      sales.map(orow).join('') + osum(t('oSales'), sales, sNames) +
+      tele.map(orow).join('') + osum(t('oTele'), tele, tNames) +
+      osum(t('oAll'), rows, sNames.concat(tNames), 'grand') +
+      '</tbody></table></div><div class="hint">' + t('swipe') + '</div><div class="note">' + t('oNote') + '</div></div>';
+    return out;
+  }
+  function bind_master() {
+    Array.prototype.forEach.call(document.querySelectorAll('[data-podof]'), function (r) {
+      r.onclick = function () { S.as = r.dataset.podof === S.auth.name ? null : r.dataset.podof; S.form = null; rebuild(); S.tab = 'pod'; render(); };
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('tr.mrow'), function (r) {
+      r.onclick = function () { S.as = r.dataset.who === S.auth.name ? null : r.dataset.who; S.form = null; rebuild(); S.tab = 'today'; render(); };
+    });
+  }
+
+  var bind = { today: bind_today, report: bind_report, pod: function () {}, team: function () {}, master: bind_master };
+
+  /* ---------- start ---------- */
+  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');
+  try { S.auth = JSON.parse(localStorage.getItem('fcgos.auth')); } catch (e) { S.auth = null; }
+  if (S.auth && S.auth.name && S.auth.pin) reload().catch(function (e) { S.auth = null; showLogin(e.message); });
+  else showLogin();
+})();

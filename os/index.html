@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0E0E0E">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="FCG OS">
+<title>FCG OS</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<script>try{var t=localStorage.getItem('fcgos.theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
+<link rel="stylesheet" href="style.css?v=24">
+</head>
+<body>
+<div id="fcgIntro" aria-hidden="true">
+  <div class="fi-streaks">
+    <i style="--y:6%;--h:34px;--a:.35;--b:14px;--d:3.2s"></i><i style="--y:16%;--h:5px;--a:.6;--b:3px;--d:2.2s;--dl:-.8s"></i>
+    <i style="--y:24%;--h:18px;--a:.3;--b:10px;--d:2.8s;--dl:-1.6s"></i><i style="--y:33%;--h:3px;--a:.7;--b:2px;--d:1.9s;--dl:-.4s"></i>
+    <i style="--y:41%;--h:26px;--a:.22;--b:12px;--d:3.6s;--dl:-2.2s"></i><i style="--y:52%;--h:4px;--a:.5;--b:3px;--d:2.4s;--dl:-1.1s"></i>
+  </div>
+  <div class="fi-dust"></div>
+  <div class="fi-stage"><div class="fi-logo"></div><div class="fi-logo fi-refl"></div><div class="fi-flare"></div></div>
+  <p class="fi-tag"><b>FCG OS</b><span>Your team · your numbers</span></p>
+  <button class="fi-skip" type="button" tabindex="-1">Tap to skip</button>
+</div>
+<script>(function(){var el=document.getElementById('fcgIntro'),root=document.documentElement;if(!el)return;
+try{if(sessionStorage.getItem('fcgos.intro')){el.parentNode.removeChild(el);return;}sessionStorage.setItem('fcgos.intro','1');}catch(e){}
+var rm=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+var d=el.querySelector('.fi-dust'),s='';for(var k=0;k<16;k++){s+='<i style="left:'+(8+Math.random()*84).toFixed(1)+'%;top:'+(30+Math.random()*60).toFixed(1)+'%;--s:'+(1.5+Math.random()*2.5).toFixed(1)+'px;--d:'+(3.5+Math.random()*3).toFixed(1)+'s;--dl:'+(Math.random()*3).toFixed(1)+'s"></i>';}d.innerHTML=s;
+root.classList.add('fi-lock');var done=false,t;
+function end(){if(done)return;done=true;clearTimeout(t);root.classList.remove('fi-lock');el.classList.add('fi-out');setTimeout(function(){if(el.parentNode)el.parentNode.removeChild(el);},900);}
+t=setTimeout(end,rm?600:4400);el.addEventListener('click',end);window.addEventListener('keydown',end);})();</script>
+<div id="app">
+  <header id="top" hidden>
+    <div class="brand"><i class="flogo" role="img" aria-label="FCG"></i><span class="os">OS</span></div>
+    <div class="row"><button id="themeBtn" class="who" type="button" aria-label="Colour">◐</button><button id="lang" class="who" type="button">EN</button><button id="who" class="who" type="button"></button></div>
+  </header>
+  <main id="view"><div class="loading">载入中…</div></main>
+  <nav id="tabs" hidden>
+    <button data-tab="report" type="button"><i>✎</i><span>收工</span></button>
+    <button data-tab="today" type="button"><i>◎</i><span>我的数字</span></button>
+    <button data-tab="pod" type="button" style="display:none"><i>◍</i><span>我的组</span></button>
+    <button data-tab="team" type="button"><i>☰</i><span>团队</span></button>
+    <button data-tab="master" type="button" style="display:none"><i>◈</i><span>总览</span></button>
+  </nav>
+  <div id="toast" hidden></div>
+</div>
+<script src="config.js?v=2"></script>
+<script src="core.js?v=18"></script>
+<script src="app.js?v=30"></script>
+</body>
+</html>
