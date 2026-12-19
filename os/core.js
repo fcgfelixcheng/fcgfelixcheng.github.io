@@ -23,7 +23,10 @@ var FCGCore = (function () {
     /* New-hire ramp (19 Dec 2026, DEFAULTS Felix has not confirmed): commission arrives months after the work, so cash is not
        expected for the first rampLag days after 入职日; after that the line runs at RM100K a year. Milestones = the first day
        (counted from 入职日) by which a new sales agent should have reported a first appointment / turn up / Booking / SPA. */
-    rampLag: 90, rampWatch: 180, milestones: [['appt', 14], ['turnup', 30], ['booking', 60], ['spa', 90]]
+    rampLag: 90, rampWatch: 180, milestones: [['appt', 14], ['turnup', 30], ['booking', 60], ['spa', 90]],
+    /* Felix 19 Dec 2026 (Context Not Control): a red flag goes to the PERSON first. The Leader, 总览 and the company page only see it
+       after it has stayed on for flagDelay days with nothing done. 「有卡点」 is the person asking for help, so it never waits. */
+    flagDelay: 2
   };
   var RANK_ORDER = { 'Agent': 0, 'Senior agent': 1, 'Pre leader': 2, 'Leader': 3, 'Prime leader': 4, 'Project manager': 5, 'Project director': 6, 'Telemarketer': -1 };
   var ALIAS = { 'Kelvin Wong': 'Kelvin', 'Andrei Foo': 'Andrei', 'Austin Foo': 'Andrei', 'Janise Koo': 'Janise', 'Rachel Law': 'Rachel' };
@@ -92,28 +95,65 @@ var FCGCore = (function () {
   }
   function light(v, gy) { return v >= gy[0] ? 'ok' : v >= gy[1] ? 'warn' : 'bad'; }
 
-  /* ---- activity for one name: today, this week (Mon..today), 4 full weeks before, Mon..Sun strip ---- */
-  function activity(reps, name, todayISO, th) {
-    var mon = mondayOf(todayISO), sun = addDays(mon, 6), prev = addDays(mon, -28);
+  /* ---- self-set goals, tab 'FCG OS 目标' (19 Dec 2026, Felix: the agent decides the target and the off days, the app records
+     「自己定的 vs 做到的」): A 名字, B 周一 (ISO), C 约见/周, D 到场/周, E LIVE h/周, F 休息日 (ISO dates, comma), G 年目标 RM (self + admin only), H 更新时间 ---- */
+  function goalsOf(rows) {
+    return (rows || []).filter(function (r) { return r && str(r[0]) && /^\d{4}-\d{2}-\d{2}/.test(str(r[1])); }).map(function (r) {
+      var n = str(r[0]);
+      return { name: ALIAS[n] || n, monday: str(r[1]).slice(0, 10), appts: num(r[2]), turnups: num(r[3]), live: num(r[4]),
+        off: str(r[5]).split(/[,\s，、;；]+/).filter(function (x) { return /^\d{4}-\d{2}-\d{2}$/.test(x); }), yearRM: num(r[6]), ts: str(r[7]) };
+    });
+  }
+  /* the off days one person planned, any week: a planned off day without a report counts as an off day (no need to open the app) */
+  function planOf(goals, name) {
+    var off = {};
+    goals.forEach(function (g) { if (g.name === name) g.off.forEach(function (d) { off[d] = 1; }); });
+    return { off: off };
+  }
+  function goalsFor(goals, mine, name, todayISO, act) {
+    var mon = mondayOf(todayISO), own = goals.filter(function (g) { return g.name === name; }).sort(function (a, b) { return a.monday < b.monday ? -1 : 1; });
+    var cur = own.filter(function (g) { return g.monday === mon; })[0] || null;
+    var prev = own.filter(function (g) { return g.monday < mon; }).slice(-1)[0] || null;
+    function doneIn(m) {
+      var s = addDays(m, 6), wk = mine.filter(function (r) { return r.date >= m && r.date <= s; });
+      return { appts: sum(wk, 'appts'), turnups: sum(wk, 'turnups'), live: r1(sum(wk, 'live')) };
+    }
+    var weeks = [];
+    for (var i = 1; i <= 4; i++) {
+      var m = addDays(mon, -7 * i), g = own.filter(function (x) { return x.monday === m; })[0];
+      if (!g) continue;
+      var d = doneIn(m), met = { appts: d.appts >= g.appts, turnups: d.turnups >= g.turnups, live: d.live >= g.live };
+      weeks.push({ monday: m, goal: g, done: d, met: met, all: met.appts && met.turnups && met.live, any: g.appts + g.turnups + g.live > 0 });
+    }
+    var now = cur ? { appts: act.week.appt, turnups: act.week.turnup, live: act.week.live } : null;
+    return { cur: cur, prefill: cur || prev, now: now, weeks: weeks, hitWeeks: weeks.filter(function (w) { return w.all && w.any; }).length, monday: mon,
+      offThisWeek: cur ? cur.off.filter(function (d) { return d >= mon && d <= addDays(mon, 6); }) : [] };
+  }
+
+  /* ---- activity for one name: today, this week (Mon..today), 4 full weeks before, Mon..Sun strip. plan = planOf(): the off days this person chose ---- */
+  function activity(reps, name, todayISO, th, plan) {
+    var mon = mondayOf(todayISO), sun = addDays(mon, 6), prev = addDays(mon, -28), pOff = (plan && plan.off) || {};
     var mine = reps.filter(function (r) { return r.name === name; });
     var wk = mine.filter(function (r) { return r.date >= mon && r.date <= todayISO; });
     var p4 = mine.filter(function (r) { return r.date >= prev && r.date < mon; });
     var td = mine.filter(function (r) { return r.date === todayISO; });
-    var days = [];
+    var days = [], plannedDays = 0;
     for (var i = 0; i < 7; i++) {
-      var k = addDays(mon, i), dr = mine.filter(function (r) { return r.date === k; });
-      days.push({ date: k, future: k > todayISO, isToday: k === todayISO, filled: dr.length > 0, off: dr.length > 0 && dr.every(function (r) { return r.off; }),
+      var k = addDays(mon, i), dr = mine.filter(function (r) { return r.date === k; }), planned = !dr.length && !!pOff[k];
+      if (planned && k <= todayISO) plannedDays++;
+      days.push({ date: k, future: k > todayISO, isToday: k === todayISO, filled: dr.length > 0 || planned, off: planned || (dr.length > 0 && dr.every(function (r) { return r.off; })), planned: planned,
         booking: sum(dr, 'bookIn'), appt: sum(dr, 'appts'), turnup: sum(dr, 'turnups'), live: r1(sum(dr, 'live')), liveLeads: sum(dr, 'liveLeads') });
     }
     var live = r1(sum(wk, 'live'));
     var dow = Math.round((parseISO(todayISO) - parseISO(mon)) / 864e5) + 1;
     var filledDays = {}; wk.forEach(function (r) { filledDays[r.date] = 1; });
     var p4days = {}; p4.forEach(function (r) { p4days[r.date] = 1; });
+    var todayPlanned = !td.length && !!pOff[todayISO];
     return {
       mon: mon, sun: sun, dow: dow,
-      today: { filled: td.length > 0, off: td.length > 0 && td.every(function (r) { return r.off; }), booking: sum(td, 'bookIn'), appt: sum(td, 'appts'), turnup: sum(td, 'turnups'), live: r1(sum(td, 'live')),
+      today: { filled: td.length > 0 || todayPlanned, off: todayPlanned || (td.length > 0 && td.every(function (r) { return r.off; })), planned: todayPlanned, booking: sum(td, 'bookIn'), appt: sum(td, 'appts'), turnup: sum(td, 'turnups'), live: r1(sum(td, 'live')),
         close: sum(td, 'bookClose'), spa: sum(td, 'spa'), contacts: sum(td, 'contacts'), leads: sum(td, 'adLeads'), liveLeads: sum(td, 'liveLeads') },
-      week: { days: Object.keys(filledDays).length, offDays: days.filter(function (x) { return x.off; }).length, booking: sum(wk, 'bookIn'), appt: sum(wk, 'appts'), turnup: sum(wk, 'turnups'), live: live,
+      week: { days: Object.keys(filledDays).length + plannedDays, offDays: days.filter(function (x) { return !x.future && x.off; }).length, booking: sum(wk, 'bookIn'), appt: sum(wk, 'appts'), turnup: sum(wk, 'turnups'), live: live,
         close: sum(wk, 'bookClose'), spa: sum(wk, 'spa'), leads: sum(wk, 'adLeads'), liveLeads: sum(wk, 'liveLeads'), contacts: sum(wk, 'contacts'),
         liveLight: light(live, th.live), turnupLight: light(sum(wk, 'turnups'), th.turnup) },
       avg4: { days: r1(Object.keys(p4days).length / 4), booking: r1(sum(p4, 'bookIn') / 4), appt: r1(sum(p4, 'appts') / 4),
@@ -149,7 +189,49 @@ var FCGCore = (function () {
   /* ---- Leader page (18 Dec 2026): everyone under this person in the 名单 「上线」 column, activity only, never money ---- */
   var NO_BLOCK = ['无', '没有', '-', '–', 'nil', 'none', 'no', 'nothing', 'n/a', 'na', 'ok', 'tiada'];
   function daysBetween(a, b) { return Math.round((parseISO(b) - parseISO(a)) / 864e5); }
-  function podOf(roster, name, reps, todayISO, th) {
+  /* one person's state as of dateISO: activity, last report, blocker, ramp and the raw flags. mine = only this person's rows (cheap to re-run per day) */
+  function assess(name, r, mine, dateISO, th, plan) {
+    var a = activity(mine, name, dateISO, th, plan), role = str(r['角色']) === 'tm' ? 'tm' : 'sales';
+    var upTo = mine.filter(function (x) { return x.date <= dateISO; });
+    var last = upTo.reduce(function (m, x) { return x.date > m ? x.date : m; }, '');
+    /* a planned off day counts as wrapped up, so it does not start a 「没交日报」 count */
+    Object.keys((plan && plan.off) || {}).forEach(function (d) { if (d <= dateISO && d > last) last = d; });
+    var silent = last ? daysBetween(last, dateISO) : null;
+    var weekAgo = addDays(dateISO, -7), blk = null;
+    upTo.forEach(function (x) {
+      var b = str(x.block);
+      if (x.date >= weekAgo && b && NO_BLOCK.indexOf(b.toLowerCase()) < 0 && (!blk || x.date > blk.date)) blk = { text: b, date: x.date };
+    });
+    var rp = rampOf(name, joinISO(r['入职日']), mine, dateISO, role);
+    /* a planned or reported off day is not a working day, so a person off most of the week is not flagged */
+    var raw = {
+      newMiss: !!(rp && rp.watch && rp.miss),
+      quiet: silent === null || silent >= 2,
+      noAppt: a.dow - a.week.offDays >= 3 && a.week.appt === 0,
+      lowTurnup: a.dow - a.week.offDays >= 4 && a.week.appt > 0 && a.week.turnupLight === 'bad'
+    };
+    return { a: a, role: role, last: last, silent: silent, blk: blk, rp: rp, raw: raw };
+  }
+  var FLAG_KEYS = ['quiet', 'noAppt', 'lowTurnup', 'newMiss'];
+  /* Context Not Control (Felix 19 Dec 2026): every flag belongs to the person first. self = what the person sees today; onset = the first day
+     it was on; late = still on after flagDelay days (the only version 总览 may show). Leaders never get these flags, only 卡点 (a request for help). */
+  function flagsOf(name, r, mine, todayISO, th, plan) {
+    var now = assess(name, r, mine, todayISO, th, plan), self = {}, late = {}, onset = {}, daysOn = {}, open = [];
+    FLAG_KEYS.forEach(function (k) { self[k] = !!now.raw[k]; late[k] = false; onset[k] = null; daysOn[k] = 0; if (self[k]) { open.push(k); onset[k] = todayISO; } });
+    for (var back = 1; back <= 14 && open.length; back++) {
+      var d = addDays(todayISO, -back), was = assess(name, r, mine, d, th, plan).raw;
+      open = open.filter(function (k) { if (!was[k]) return false; onset[k] = d; daysOn[k] = back; return true; });
+    }
+    FLAG_KEYS.forEach(function (k) { late[k] = self[k] && daysOn[k] >= FCG.flagDelay; });
+    return { now: now, self: self, late: late, onset: onset, daysOn: daysOn, anySelf: FLAG_KEYS.some(function (k) { return self[k]; }), anyLate: FLAG_KEYS.some(function (k) { return late[k]; }) };
+  }
+  /* goal of one week for someone else: numbers and off days only, never the RM target */
+  function goalPublic(goals, name, mon) {
+    var g = goals.filter(function (x) { return x.name === name && x.monday === mon; })[0];
+    return g ? { appts: g.appts, turnups: g.turnups, live: g.live, off: g.off.filter(function (d) { return d >= mon && d <= addDays(mon, 6); }).length } : null;
+  }
+  function podOf(roster, name, reps, todayISO, th, goals) {
+    goals = goals || [];
     var kids = {}, byName = {};
     roster.forEach(function (r) {
       var n = str(r['名字']), up = str(r['上线']); byName[n] = r;
@@ -163,35 +245,46 @@ var FCGCore = (function () {
         order.push({ name: k, via: tag }); walk(k, tag);
       });
     })(name, '');
+    var mon = mondayOf(todayISO);
     var members = order.map(function (o) {
-      var r = byName[o.name], a = activity(reps, o.name, todayISO, th), role = str(r['角色']) === 'tm' ? 'tm' : 'sales';
-      var mine = reps.filter(function (x) { return x.name === o.name && x.date <= todayISO; });
-      var last = mine.reduce(function (m, x) { return x.date > m ? x.date : m; }, '');
-      var silent = last ? daysBetween(last, todayISO) : null;
-      var weekAgo = addDays(todayISO, -7), blk = null;
-      mine.forEach(function (x) {
-        var b = str(x.block);
-        if (x.date >= weekAgo && b && NO_BLOCK.indexOf(b.toLowerCase()) < 0 && (!blk || x.date > blk.date)) blk = { text: b, date: x.date };
-      });
-      var rp = rampOf(o.name, joinISO(r['入职日']), reps, todayISO, role);
-      var flags = {
-        newMiss: !!(rp && rp.watch && rp.miss),
-        quiet: silent === null || silent >= 2,
-        /* off days (report marked [OFF]) do not count as working days, so a person off most of the week is not flagged */
-        noAppt: a.dow - a.week.offDays >= 3 && a.week.appt === 0,
-        lowTurnup: a.dow - a.week.offDays >= 4 && a.week.appt > 0 && a.week.turnupLight === 'bad',
-        block: !!blk
-      };
-      var score = (flags.quiet ? 8 : 0) + (flags.noAppt ? 4 : 0) + (flags.newMiss ? 3 : 0) + (flags.lowTurnup ? 2 : 0) + (flags.block ? 1 : 0);
-      return { name: o.name, via: o.via, role: role, rank: str(r['现职级']), today: a.today, week: a.week, avg4: a.avg4, days: a.days, dow: a.dow,
-        last: last, silent: silent, flags: flags, block: blk, ramp: rp, score: score, red: flags.quiet || flags.noAppt || flags.lowTurnup || flags.block || flags.newMiss };
-    }).sort(function (p, q) { return (q.score - p.score) || p.name.localeCompare(q.name, 'en', { sensitivity: 'base', numeric: true }); });
-    var s = { n: members.length, filledToday: 0, red: 0, appt: 0, turnup: 0, booking: 0, liveLeads: 0 };
+      var r = byName[o.name], mine = reps.filter(function (x) { return x.name === o.name; });
+      var f = flagsOf(o.name, r, mine, todayISO, th, planOf(goals, o.name)), n = f.now, a = n.a;
+      var g = goalPublic(goals, o.name, mon);
+      return { name: o.name, via: o.via, role: n.role, rank: str(r['现职级']), today: a.today, week: a.week, avg4: a.avg4, days: a.days, dow: a.dow,
+        last: n.last, silent: n.silent, block: n.blk, ramp: n.rp, goal: g,
+        /* help = the person asked (卡点). late = flags left unattended flagDelay+ days, for 总览 only; the Leader page does not draw them */
+        help: !!n.blk, late: f.late, anyLate: f.anyLate, red: !!n.blk };
+    }).sort(function (p, q) { return ((q.help ? 1 : 0) - (p.help ? 1 : 0)) || p.name.localeCompare(q.name, 'en', { sensitivity: 'base', numeric: true }); });
+    var s = { n: members.length, filledToday: 0, help: 0, red: 0, appt: 0, turnup: 0, booking: 0, liveLeads: 0, goals: 0 };
     members.forEach(function (m) {
-      if (m.today.filled) s.filledToday++; if (m.red) s.red++;
+      if (m.today.filled) s.filledToday++; if (m.help) { s.help++; s.red++; } if (m.goal) s.goals++;
       s.appt += m.week.appt; s.turnup += m.week.turnup; s.liveLeads += m.week.liveLeads; if (m.role !== 'tm') s.booking += m.week.booking;
     });
     return { members: members, sum: s };
+  }
+
+  /* ---- 做法 (Felix 19 Dec 2026: show HOW the people who close run their week, never money): the sales people with the most 成交 + SPA
+     reported in the last 4 full weeks, their weekly rhythm, the team average and me. Counts only; no RM anywhere. ---- */
+  function playbookOf(roster, reps, name, todayISO) {
+    var mon = mondayOf(todayISO), from = addDays(mon, -28), to = addDays(mon, -1), W = 4;
+    var rows = roster.filter(function (r) { return str(r['角色']) !== 'tm' && str(r['名字']); }).map(function (r) {
+      var n = str(r['名字']), mine = reps.filter(function (x) { return x.name === n && x.date >= from && x.date < mon && !x.off; });
+      var days = mine.length;
+      return { name: n, closes: sum(mine, 'bookClose') + sum(mine, 'spa'), days: days,
+        week: { days: r1(days / W), appts: r1(sum(mine, 'appts') / W), turnups: r1(sum(mine, 'turnups') / W), live: r1(sum(mine, 'live') / W), contacts: r1(sum(mine, 'contacts') / W) },
+        contactsDay: days ? r1(sum(mine, 'contacts') / days) : 0, wafcg: days ? Math.round(mine.filter(function (x) { return x.wafcg; }).length / days * 100) : 0 };
+    });
+    var active = rows.filter(function (r) { return r.days > 0; });
+    if (!active.length) return null;
+    function byAct(a, b) { return (b.week.turnups - a.week.turnups) || (b.week.appts - a.week.appts) || a.name.localeCompare(b.name); }
+    var top = active.filter(function (r) { return r.closes > 0; }).sort(function (a, b) { return (b.closes - a.closes) || byAct(a, b); }).slice(0, 3);
+    var by = top.length ? 'closes' : 'turnups';
+    if (!top.length) top = active.slice().sort(byAct).slice(0, 3);
+    var avg = { days: 0, appts: 0, turnups: 0, live: 0, contacts: 0 }, wf = 0, cd = 0;
+    active.forEach(function (r) { for (var k in avg) avg[k] += r.week[k]; wf += r.wafcg; cd += r.contactsDay; });
+    for (var k in avg) avg[k] = r1(avg[k] / active.length);
+    return { from: from, to: to, by: by, top: top, n: active.length, me: rows.filter(function (r) { return r.name === name; })[0] || null,
+      avg: { name: '', week: avg, contactsDay: r1(cd / active.length), wafcg: Math.round(wf / active.length) } };
   }
 
   /* ---- Company page (19 Dec 2026, Felix only): exceptions first, then pipeline, then people. Money is fine here because
@@ -204,7 +297,7 @@ var FCGCore = (function () {
     return '';
   }
   function companyOf(tabs, todayISO) {
-    var roster = table(tabs.roster), th = thresholds(tabs.settings), reps = dedupe(reportsOf(tabs.reports));
+    var roster = table(tabs.roster), th = thresholds(tabs.settings), reps = dedupe(reportsOf(tabs.reports)), goals = goalsOf(tabs.goals);
     var pace = FCG.agentTarget * ytd(todayISO), mon = mondayOf(todayISO), monthKey = todayISO.slice(0, 7);
     var byName = {}, people = roster.map(function (r) {
       var join = joinISO(r['入职日']), o = {
@@ -215,13 +308,14 @@ var FCGCore = (function () {
     });
     var sales = people.filter(function (p) { return p.role === 'sales'; });
 
-    /* who needs a conversation, grouped by the person who should have it (their direct upline) */
+    /* exceptions = a gap the person has seen for flagDelay+ days and left, or a 卡点 they raised; grouped by their direct upline.
+       This is the only place the flags appear outside the person's own page (admin only). */
     var tops = people.filter(function (p) { return !p.upline; }), redBy = {}, seen = {};
     tops.forEach(function (tp) {
-      podOf(roster, tp.name, reps, todayISO, th).members.forEach(function (m) {
-        if (seen[m.name] || !m.red) return; seen[m.name] = 1;
+      podOf(roster, tp.name, reps, todayISO, th, goals).members.forEach(function (m) {
+        if (seen[m.name] || !(m.anyLate || m.help)) return; seen[m.name] = 1;
         var up = byName[m.name] ? byName[m.name].upline : tp.name;
-        (redBy[up] = redBy[up] || []).push({ name: m.name, flags: m.flags, block: m.block });
+        (redBy[up] = redBy[up] || []).push({ name: m.name, flags: { quiet: m.late.quiet, noAppt: m.late.noAppt, lowTurnup: m.late.lowTurnup, newMiss: m.late.newMiss, block: m.help }, block: m.block });
       });
     });
     var redGroups = Object.keys(redBy).map(function (u) { return { upline: u, top: !byName[u] || !byName[u].upline, people: redBy[u] }; })
@@ -231,13 +325,13 @@ var FCGCore = (function () {
     var leaders = [], noPod = [];
     people.forEach(function (p) {
       if (p.role === 'tm') return;
-      var members = podOf(roster, p.name, reps, todayISO, th).members, isLead = (RANK_ORDER[p.rank] || 0) >= RANK_ORDER['Pre leader'] || members.length > 0;
+      var members = podOf(roster, p.name, reps, todayISO, th, goals).members, isLead = (RANK_ORDER[p.rank] || 0) >= RANK_ORDER['Pre leader'] || members.length > 0;
       if (!isLead) return;
       if (!members.length) { noPod.push(p.name); return; }
       var ms = members.filter(function (m) { return m.role !== 'tm'; });
       var comm = 0, at100 = 0; ms.forEach(function (m) { var y = byName[m.name].year; comm += y; if (y >= FCG.agentTarget) at100++; });
       leaders.push({ name: p.name, rank: p.rank, top: !p.upline, year: p.year, members: members.length, sales: ms.length,
-        memberYear: comm, memberAt100k: at100, red: members.filter(function (m) { return m.red; }).length });
+        memberYear: comm, memberAt100k: at100, red: members.filter(function (m) { return m.anyLate || m.help; }).length });
     });
     leaders.sort(function (a, b) { return (a.top ? 1 : 0) - (b.top ? 1 : 0) || b.members - a.members; });
 
@@ -321,13 +415,24 @@ var FCGCore = (function () {
     };
     var th = thresholds(tabs.settings);
     var reps = dedupe(reportsOf(tabs.reports));
+    var goals = goalsOf(tabs.goals), plan = planOf(goals, name), mine = reps.filter(function (r) { return r.name === name; });
     var ramp = rampOf(name, me.join, reps, todayISO, role);
-    var act = activity(reps, name, todayISO, th);
+    var act = activity(reps, name, todayISO, th, plan);
     var todayRep = reps.filter(function (r) { return r.name === name && r.date === todayISO; })[0] || null;
     var ystISO = addDays(todayISO, -1);
     var ystRep = reps.filter(function (r) { return r.name === name && r.date === ystISO; })[0] || null;
-    var streak = 0, d = todayRep ? todayISO : ystISO;
-    while (reps.some(function (r) { return r.name === name && r.date === d; })) { streak++; d = addDays(d, -1); }
+    /* streak: a reported day or a planned off day both count as wrapped up */
+    var streak = 0, d = todayRep || plan.off[todayISO] ? todayISO : ystISO;
+    while (plan.off[d] || reps.some(function (r) { return r.name === name && r.date === d; })) { streak++; d = addDays(d, -1); if (streak > 400) break; }
+    /* my own heads-up: the flags only I see (and 总览 after flagDelay days). 卡点 is mine to write, so it is not listed back to me. */
+    var mf = flagsOf(name, meRow, mine, todayISO, th, plan);
+    var myFlags = FLAG_KEYS.filter(function (k) { return mf.self[k]; }).map(function (k) {
+      return { key: k, since: mf.onset[k], daysOn: mf.daysOn[k], late: mf.late[k], leaderIn: Math.max(0, FCG.flagDelay - mf.daysOn[k]),
+        detail: k === 'quiet' ? mf.now.silent : k === 'newMiss' && mf.now.rp ? mf.now.rp.miss : null };
+    });
+    var goalsMe = goalsFor(goals, mine, name, todayISO, act);
+    goalsMe.enabled = tabs.goals !== undefined;   /* the API must send the tab (Apps Script v5+); until then the card explains */
+    var playbook = playbookOf(roster, reps, name, todayISO);
 
     /* ---- money + rank (sales only) ---- */
     var money = null, rank = null, gdv = null, projects = [], doFirst = null, otherSales = null;
@@ -377,7 +482,7 @@ var FCGCore = (function () {
 
     /* ---- team board: activity only, never money ---- */
     var board = roster.map(function (r) {
-      var n = str(r['名字']), a = activity(reps, n, todayISO, th);
+      var n = str(r['名字']), a = activity(reps, n, todayISO, th, planOf(goals, n));
       return { name: n, role: str(r['角色']) === 'tm' ? 'tm' : 'sales', days: a.week.days, dow: a.dow, booking: a.week.booking,
         appt: a.week.appt, turnup: a.week.turnup, live: a.week.live, liveLeads: a.week.liveLeads, todayFilled: a.today.filled, liveLight: a.week.liveLight, turnupLight: a.week.turnupLight };
     }).sort(function (a, b) { return a.name.localeCompare(b.name, 'en', { sensitivity: 'base', numeric: true }); });
@@ -459,17 +564,18 @@ var FCGCore = (function () {
     };
 
     /* Pre leader and above lead a pod; anyone who already has people under them in 名单 does too */
-    var pod = podOf(roster, name, reps, todayISO, th);
+    var pod = podOf(roster, name, reps, todayISO, th, goals);
     var isLeader = (RANK_ORDER[me.rankNow] || 0) >= RANK_ORDER['Pre leader'] || pod.members.length > 0;
 
     return {
       pod: pod, isLeader: isLeader, ramp: ramp, weekCases: weekCases, birthdays: birthdaysWeek(roster, todayISO), notices: noticesOf(tabs.notices, todayISO),
+      myFlags: myFlags, goals: goalsMe, playbook: playbook, flagDelay: FCG.flagDelay,
       me: me, fcg: fcg, totals: totals, months: months, today: todayISO, todayReport: todayRep, yesterdayReport: ystRep, streak: streak, act: act, thresholds: th,
       money: money, rank: rank, gdv: gdv, projects: projects, otherSales: otherSales, projectTotal: projects.length ? ptotal : null, doFirst: doFirst, board: board,
       rosterNames: roster.map(function (r) { return str(r['名字']); }).sort(function (p, q) { return p.localeCompare(q, 'en', { sensitivity: 'base', numeric: true }); }), ladderStart: FCG.ladderStart
     };
   }
 
-  return { build: build, company: companyOf, isoOf: isoOf, addDays: addDays, FCG: FCG };
+  return { build: build, company: companyOf, isoOf: isoOf, addDays: addDays, mondayOf: mondayOf, FCG: FCG };
 })();
 if (typeof module !== 'undefined') module.exports = FCGCore;

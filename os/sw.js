@@ -1,6 +1,6 @@
 /* FCG OS service worker: caches the app shell so it opens fast and offline.
-   Data calls (the Apps Script API) always go to the network. Bump VERSION on every release (now 2.16.8). */
-var VERSION = 'fcgos-2.16.8';
+   Data calls (the Apps Script API) always go to the network. Bump VERSION on every release (now 2.17.0). */
+var VERSION = 'fcgos-2.17.0';
 var SHELL = ['./', 'index.html', 'style.css', 'config.js', 'holidays.js', 'core.js', 'app.js', 'manifest.webmanifest', 'icon.svg', 'fcg-logo.png', 'icon-180.png', 'icon-192.png'];
 /* GitHub Pages sends max-age=600, so ask the network to revalidate every time (cache:'reload' / 'no-cache'), otherwise a phone can keep an old build for 10 minutes */
 self.addEventListener('install', function (e) { e.waitUntil(caches.open(VERSION).then(function (c) { return Promise.all(SHELL.map(function (u) { return fetch(new Request(u, { cache: 'reload' })).then(function (r) { return r.ok ? c.put(u, r) : null; }).catch(function () {}); })); })); self.skipWaiting(); });

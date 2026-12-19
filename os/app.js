@@ -1,10 +1,11 @@
-/* FCG OS app v2.1 (17 Dec 2026): Context Not Control. 中 / EN.
+/* FCG OS app v2.17 (19 Dec 2026): Context Not Control. 中 / EN.
+ * 2.17: heads-up card (my own gaps, nobody else sees them), own weekly goals + off days (set vs done), 做法 playbook on 团队, Leader page without red flags.
  * Three screens: 今日 (my page), 日报 (the 15-field daily report), 团队 (activity board, no money).
  * Talks to the API in config.js (Apps Script /exec, or the local stand-in at /api). */
 (function () {
   var CFG = window.FCG_CONFIG || {};
   var API = CFG.API_URL || '/api';
-  var S = { auth: null, raw: null, data: null, as: null, tab: 'report', reportDay: 'today', form: null, lang: 'zh' };
+  var S = { auth: null, raw: null, data: null, as: null, tab: 'report', reportDay: 'today', form: null, goal: null, lang: 'zh' };
   var $view = document.getElementById('view');
   try { S.lang = localStorage.getItem('fcgos.lang') === 'en' ? 'en' : 'zh'; } catch (e) {}
 
@@ -63,9 +64,22 @@
       fcgH: 'FCG 2027 · 我们一起冲的数字', fcgHeads: '{n} 人', fcgHeadsT: '目标 100 人', fcgComm: '团队佣金', fcgCommT: '目标 RM10M', fcgEach: '每人 RM100K 现金',
       fcgAt: '{n} / {m} 个 agent 已过 RM100K', fcgNow: '现在：{h} 人 · 2026 团队佣金 {c}（ERP {d}）', fcgShare: '你的 RM100K = 团队 RM10M 的 {p}%',
       fcgStart: '2027 赛季 {n} 天后开始，2026 的数字定你的起步职级', fcgLive: '2027 赛季进行中',
-      podH: '我的组 · {n} 人', podSub: '只看行动，没有任何人的收入。先看红灯的人，再用 1 对 1 的一句话开场。',
-      podFiled: '今天收工', podRed: '要你聊', podAppt: '本周约见', podTurn: '本周到场', podBook: '本周 Booking',
-      podNeed: '这几位这周要你聊', podAll: '全部人', podOk: '正常', podVia: '经 {n}',
+      podH: '我的组 · {n} 人', podSub: '只看行动和他自己定的目标，没有任何人的收入。系统不替你标红任何人；写了卡点的人排最前，那是他在找你。',
+      podFiled: '今天收工', podRed: '找你帮', podAppt: '本周约见', podTurn: '本周到场', podBook: '本周 Booking',
+      podNeed: '这几位在找你', podAll: '全部人', podOk: '正常', podVia: '经 {n}',
+      podHelp: '找你帮', podGoal: '自定：约见 {a} · 到场 {u} · LIVE {l}h · 休 {o} 天', podGoalDone: '做到：约见 {a} · 到场 {u} · LIVE {l}h', podNoGoal: '这周还没定自己的目标', podGoals: '定了目标',
+      p1Goal: '问：这周你自己定了约见 {g}，现在 {d}。哪一步最卡？要我帮哪一块？', p1NoGoal: '问：这周你想做到几个约见？打开 FCG OS 定一下，我们按你定的走。',
+      hdH: '先给你看 · 只有你看得到', hdSub: '这是你自己的数字在说话，不是谁在催。{n} 天内自己处理掉，它就不会进 Felix 的总览；Leader 不会收到任何红灯。',
+      hdQuiet: '{n} 天没收工', hdQuietNever: '还没交过一次收工', hdNoAppt: '这周还没有约见', hdTurn: '这周约了但到场少', hdNew: '新人里程碑「{m}」过了日子',
+      hdIn: '{n} 天后进总览', hdLate: '已在总览 · {n} 天没动', hdSince: '{d} 起',
+      gH: '我的目标 · 自己定', gSub: '这周想做到的数字和哪天休息，你自己定。系统只记「你定的 vs 做到的」；RM100K 是 FCG 的参考线，不是谁给你的指标。',
+      gWeek: '这周 · 周一 {a} 到 周日 {b}', gAppt: '约见', gTurn: '到场', gLive: 'LIVE 小时', gOff: '休息日（点一下）', gYear: '我今年想赚到', gYearPh: '选填 · 只有你看得到',
+      gSave: '定下来', gUpdate: '改一下', gSaved: '记下了。这是你自己定的。', gSetOn: '定于 {t}', gNotSet: '这周还没定。下面预填的是你上周定的，改好按「定下来」。', gFirst: '第一次定目标：填这周想做到的数字，再点哪天休息。',
+      gDone: '做到', gHist: '过去 4 周 · 定 vs 做到', gAll: '全做到', gPart: '{n}/3', gHit: '定了 {n} 周，{h} 周全做到', gNoHist: '定满一周后，这里出现「定 vs 做到」。', gOffShort: '休 {n} 天', gOffPlanned: '休息（预定）',
+      gNoApi: '目标功能等 Felix 更新一次 API（Apps Script 新版本）后开放。', gOnlyOwn: '目标只能本人定。',
+      pbH: '做法 · 做得好的人怎么过一周', pbSub: '最近 4 周（{a} 到 {b}）收工里报的数，按成交 + SPA 排；没人成交就按到场。只有动作，没有任何人的收入。',
+      pbWho: '谁', pbCloses: '成交+SPA', pbDays: '收工天/周', pbContacts: '新联系/天', pbAppt: '约见/周', pbTurn: '到场/周', pbLive: 'LIVE h/周', pbWafcg: 'WaFCG 跟完', pbAvg: '全队平均', pbMe: '你',
+      pbNote: '收工只记 LIVE 小时，不记几点开播。想知道几点、怎么约，直接问本人，这就是最好的 context。',
       fQuiet: '没交日报', fNoAppt: '没约见', fTurn: '到场少', fBlock: '有卡点',
       lastNever: '从没交过日报', lastDays: '最后一次 {d}（{n} 天前）', lastToday: '今天已交', lastYst: '昨天交的',
       weekLine: '本周：约见 {a} · 到场 {u} · Booking {b}', blockLabel: '卡在', oneH: '1 对 1 开场',
@@ -147,9 +161,22 @@
       fcgH: 'FCG 2027 · the numbers we chase together', fcgHeads: '{n} heads', fcgHeadsT: 'target 100', fcgComm: 'Group commission', fcgCommT: 'target RM10M', fcgEach: 'RM100K cash each',
       fcgAt: '{n} of {m} agents past RM100K', fcgNow: 'Now: {h} heads · 2026 group commission {c} (ERP {d})', fcgShare: 'Your RM100K = {p}% of the group\'s RM10M',
       fcgStart: 'The 2027 season starts in {n} days; your 2026 numbers set your starting rank', fcgLive: '2027 season in progress',
-      podH: 'My team · {n} people', podSub: 'Action only, nobody\'s income. Start with the red ones, then open the 1-on-1 with one line.',
-      podFiled: 'Wrapped up today', podRed: 'Talk to', podAppt: 'Appt this week', podTurn: 'Turn up this week', podBook: 'Booking this week',
-      podNeed: 'These people need you this week', podAll: 'Everyone', podOk: 'OK', podVia: 'via {n}',
+      podH: 'My team · {n} people', podSub: 'Action and the goals they set themselves, nobody\'s income. The system flags nobody for you; whoever wrote a blocker is listed first, they are asking for you.',
+      podFiled: 'Wrapped up today', podRed: 'Asked for help', podAppt: 'Appt this week', podTurn: 'Turn up this week', podBook: 'Booking this week',
+      podNeed: 'These people asked for you', podAll: 'Everyone', podOk: 'OK', podVia: 'via {n}',
+      podHelp: 'Asked for help', podGoal: 'Own goal: Appt {a} · Turn up {u} · LIVE {l}h · {o} off', podGoalDone: 'Done: Appt {a} · Turn up {u} · LIVE {l}h', podNoGoal: 'No own goal set this week', podGoals: 'Set a goal',
+      p1Goal: 'Ask: you set {g} appointments this week, you are at {d}. Which step is hardest? Which part can I take?', p1NoGoal: 'Ask: how many appointments do you want this week? Set it in FCG OS and we go by your number.',
+      hdH: 'Heads-up · only you see this', hdSub: 'Your own numbers talking, nobody chasing. Handle it within {n} days and it never reaches Felix\'s overview; Leaders get no red flags at all.',
+      hdQuiet: '{n} days without a Wrap Up', hdQuietNever: 'No Wrap Up yet', hdNoAppt: 'No appointment yet this week', hdTurn: 'Booked but few turned up this week', hdNew: 'New-hire milestone "{m}" is past its day',
+      hdIn: 'reaches the overview in {n} days', hdLate: 'in the overview · {n} days unattended', hdSince: 'since {d}',
+      gH: 'My goals · set by me', gSub: 'You decide this week\'s numbers and your off days. The app only records "what you set vs what you did"; RM100K is FCG\'s reference line, not a quota.',
+      gWeek: 'This week · Mon {a} to Sun {b}', gAppt: 'Appointments', gTurn: 'Turn ups', gLive: 'LIVE hours', gOff: 'Off days (tap)', gYear: 'What I want to earn this year', gYearPh: 'optional · only you see it',
+      gSave: 'Set it', gUpdate: 'Change', gSaved: 'Saved. You set this yourself.', gSetOn: 'set {t}', gNotSet: 'Not set for this week yet. Prefilled from last week; adjust and tap "Set it".', gFirst: 'First time: fill in what you want to do this week, then tap your off days.',
+      gDone: 'done', gHist: 'Last 4 weeks · set vs done', gAll: 'all met', gPart: '{n}/3', gHit: '{n} weeks set, {h} fully met', gNoHist: '"Set vs done" appears after your first full week.', gOffShort: '{n} off', gOffPlanned: 'off (planned)',
+      gNoApi: 'Goals open once Felix updates the API (new Apps Script version).', gOnlyOwn: 'Only the person can set their own goals.',
+      pbH: 'How they do it · a week of the people who close', pbSub: 'Wrap Up numbers of the last 4 weeks ({a} to {b}), ranked by closes + SPA; by turn ups when nobody closed. Action only, nobody\'s income.',
+      pbWho: 'Who', pbCloses: 'Closes+SPA', pbDays: 'Wrap Up days/wk', pbContacts: 'New contacts/day', pbAppt: 'Appt/wk', pbTurn: 'Turn up/wk', pbLive: 'LIVE h/wk', pbWafcg: 'WaFCG cleared', pbAvg: 'Team average', pbMe: 'You',
+      pbNote: 'Wrap Up records LIVE hours, not the time of day. For the when and the how, ask the person: that is the best context there is.',
       fQuiet: 'No report', fNoAppt: 'No appt', fTurn: 'Low turn up', fBlock: 'Blocker',
       lastNever: 'Never filed a report', lastDays: 'Last report {d} ({n} days ago)', lastToday: 'Filed today', lastYst: 'Filed yesterday',
       weekLine: 'This week: Appt {a} · Turn up {u} · Booking {b}', blockLabel: 'Stuck on', oneH: '1-on-1 opener',
@@ -417,6 +444,7 @@
     var out = boardHtml(d) + '<div class="card"><div class="hello">' + greet() + (S.lang === 'zh' ? '，' : ', ') + esc(me.name) + '</div><div class="sub">' +
       '<span class="pill">' + esc(me.rankNow) + '</span> ' + (me.upline ? t('upline', { n: esc(me.upline) }) : t('groupHead')) + ' · ' + niceDate(d.today) +
       (d.streak ? ' · ' + t('streak', { n: d.streak }) : '') + '</div></div>';
+    out += headsUpHtml(d);
 
     var fc = d.fcg;
     out += '<div class="card fcg"><div class="k gold">' + t('fcgH') + '</div>' +
@@ -456,7 +484,7 @@
     }
     out += '<div class="strip">' + a.days.map(function (x, i) {
       var c = x.future ? 'future' : x.filled ? 'filled' : 'missing';
-      return '<div class="d ' + c + (x.isToday ? ' today' : '') + '"><span class="w">' + t('dow')[i] + '</span><span class="dot"></span><span class="n">' + dmy(x.date).split('/')[0] + '</span></div>';
+      return '<div class="d ' + c + (x.isToday ? ' today' : '') + (x.planned || (x.future && d.goals && d.goals.cur && d.goals.cur.off.indexOf(x.date) >= 0) ? ' planned' : '') + '"><span class="w">' + t('dow')[i] + '</span><span class="dot"></span><span class="n">' + dmy(x.date).split('/')[0] + '</span></div>';
     }).join('') + '</div>';
     out += '<div class="legend"><span class="dot filled"></span> ' + t('lgFilled') + ' <span class="dot missing"></span> ' + t('lgMissing') + ' <span class="dot future"></span> ' + t('lgFuture') + ' · ' + t('ribaoDays', { a: a.week.days, b: 7 }) + '</div>';
     out += '<div class="swipe"><table class="tbl wide-sm"><thead><tr><th>' + t('thDay') + '</th><th>' + t('thRibao') + '</th>' + (tm ? '' : '<th>' + t('thBooking') + '</th>') + '<th>' + t('thAppt') + '</th><th>' + t('thTurnup') + '</th>' +
@@ -465,10 +493,11 @@
         var lbl = t('dowLong')[i] + ' ' + dmy(x.date);
         if (x.future) return '<tr class="future"><td>' + lbl + '</td><td colspan="6"></td></tr>';
         return '<tr' + (x.isToday ? ' class="today"' : '') + '><td>' + lbl + (x.isToday ? t('isToday') : '') + '</td>' +
-          '<td>' + (x.off ? '<span class="green">' + t('lgOff') + '</span>' : x.filled ? '<span class="green">' + t('lgFilled') + '</span>' : '<span class="red">' + t('lgMissing') + '</span>') + '</td>' + (tm ? '' : '<td>' + x.booking + '</td>') + '<td>' + x.appt + '</td><td>' + x.turnup + '</td>' +
+          '<td>' + (x.off ? '<span class="green">' + t(x.planned ? 'gOffPlanned' : 'lgOff') + '</span>' : x.filled ? '<span class="green">' + t('lgFilled') + '</span>' : '<span class="red">' + t('lgMissing') + '</span>') + '</td>' + (tm ? '' : '<td>' + x.booking + '</td>') + '<td>' + x.appt + '</td><td>' + x.turnup + '</td>' +
           (noLive ? '' : '<td>' + n1(x.live) + '</td><td>' + x.liveLeads + '</td>') + '</tr>';
       }).join('') + '</tbody></table></div>';
     out += '<div class="note">' + t('weekNote') + '</div></div>';
+    out += goalsHtml(d, noLive);
 
     if (!tm && d.weekCases) {
       var wk = d.weekCases;
@@ -537,8 +566,71 @@
     out += '<h2>' + t('codeH') + '</h2><div class="card"><div class="grid2">' + tile(t('codeChar'), '', t('codeCharS')) + tile(t('codePro'), '', t('codeProS')) + '</div><div class="grid2">' + tile(t('codeAttire'), '', t('codeAttireS')) + '</div></div>';
     return out;
   }
+  function capKey(k) { return 'ms' + k.charAt(0).toUpperCase() + k.slice(1); }
+  /* ---------- heads-up: my own gaps, nobody else's business (19 Dec 2026) ---------- */
+  function headsUpHtml(d) {
+    if (!d.myFlags || !d.myFlags.length) return '';
+    return '<div class="card hd"><div class="k gold">' + t('hdH') + '</div><div class="sub">' + t('hdSub', { n: d.flagDelay }) + '</div>' + d.myFlags.map(function (f) {
+      var what = f.key === 'quiet' ? (f.detail === null ? t('hdQuietNever') : t('hdQuiet', { n: f.detail })) : f.key === 'noAppt' ? t('hdNoAppt') : f.key === 'lowTurnup' ? t('hdTurn') : t('hdNew', { m: t(capKey(f.detail || 'appt')) });
+      var when = f.late ? '<span class="red">' + t('hdLate', { n: f.daysOn }) + '</span>' : t('hdIn', { n: f.leaderIn });
+      return '<div class="hdi"><b>' + what + '</b><small>' + when + (f.since && f.since !== d.today ? ' · ' + t('hdSince', { d: dmy(f.since) }) : '') + '</small></div>';
+    }).join('') + '</div>';
+  }
+  /* ---------- my goals: set by me, recorded as set vs done (19 Dec 2026) ---------- */
+  function goalsHtml(d, noLive) {
+    var g = d.goals, out = '<h2>' + t('gH') + '</h2>';
+    if (!g.enabled) return out + '<div class="card"><div class="note">' + t('gNoApi') + '</div></div>';
+    var own = !(d.viewer.admin && S.as && S.as !== d.viewer.name), tm = d.me.role === 'tm';
+    if (!S.goal || S.goal.monday !== g.monday || S.goal.who !== d.me.name) {
+      var p = g.prefill, off = {}; if (g.cur) g.cur.off.forEach(function (x) { off[x] = 1; });
+      S.goal = { who: d.me.name, monday: g.monday, appts: p ? p.appts : 0, turnups: p ? p.turnups : 0, live: p ? p.live : 0, off: off, yearRM: g.cur ? g.cur.yearRM : (p ? p.yearRM : 0) };
+    }
+    var f = S.goal, days = [0, 1, 2, 3, 4, 5, 6].map(function (i) { return FCGCore.addDays(g.monday, i); });
+    out += '<div class="card goals"><div class="sub">' + t('gSub') + '</div>';
+    out += '<div class="note" style="margin:8px 0 4px">' + t('gWeek', { a: dmy(g.monday), b: dmy(days[6]) }) + ' · ' + (g.cur ? '<span class="green">' + t('gSetOn', { t: esc((g.cur.ts || '').slice(5, 16)) }) + '</span>' : g.prefill ? t('gNotSet') : t('gFirst')) + '</div>';
+    if (own) {
+      var gs = function (k, label, step) {
+        return '<div class="field"><label>' + label + '</label><div class="step"><button type="button" data-gk="' + k + '" data-d="-' + step + '">−</button><output id="g_' + k + '">' + f[k] + '</output><button type="button" data-gk="' + k + '" data-d="' + step + '">+</button></div></div>';
+      };
+      out += gs('appts', t('gAppt'), 1) + gs('turnups', t('gTurn'), 1) + (noLive ? '' : gs('live', t('gLive'), 1));
+      out += '<div class="field" style="display:block"><label>' + t('gOff') + '</label><div class="gchips">' + days.map(function (x, i) {
+        return '<button type="button" data-goff="' + x + '" class="' + (f.off[x] ? 'on' : '') + '">' + t('dow')[i] + '<small>' + dmy(x).split('/')[0] + '</small></button>';
+      }).join('') + '</div></div>';
+      if (!tm) out += '<div class="field"><label>' + t('gYear') + '<small>' + t('gYearPh') + '</small></label><input id="gyear" class="in small" inputmode="numeric" placeholder="RM" value="' + (f.yearRM || '') + '"></div>';
+      out += '<button class="primary" id="gsave" type="button">' + (g.cur ? t('gUpdate') : t('gSave')) + '</button>';
+    } else if (g.cur) {
+      out += '<div class="note">' + t('podGoal', { a: g.cur.appts, u: g.cur.turnups, l: n1(g.cur.live), o: g.offThisWeek.length }) + '</div>';
+    } else out += '<div class="note">' + t('gOnlyOwn') + '</div>';
+    if (g.cur && g.now) {
+      var row = function (label, done, goal) { return goal > 0 ? bar(label, done, goal, n1(done) + ' / ' + n1(goal) + (done >= goal ? ' <span class="green">✓</span>' : '')) : ''; };
+      out += '<div class="bars" style="margin-top:12px">' + row(t('gAppt'), g.now.appts, g.cur.appts) + row(t('gTurn'), g.now.turnups, g.cur.turnups) + (noLive ? '' : row(t('gLive'), g.now.live, g.cur.live)) + '</div>';
+    }
+    out += '</div>';
+    out += '<div class="card"><div class="k gold">' + t('gHist') + '</div>' + (g.weeks.length ? '<div class="sub">' + t('gHit', { n: g.weeks.length, h: g.hitWeeks }) + '</div>' + g.weeks.map(function (w) {
+      var n = (w.met.appts ? 1 : 0) + (w.met.turnups ? 1 : 0) + (w.met.live ? 1 : 0);
+      var cell = function (label, done, goal, ok) { return '<span class="' + (ok ? 'green' : '') + '">' + label + ' ' + n1(done) + '/' + n1(goal) + '</span>'; };
+      return '<div class="gw"><b>' + dmy(w.monday) + '</b> <span class="pill ' + (w.all ? 'g' : 'y') + '">' + (w.all ? t('gAll') : t('gPart', { n: n })) + '</span><div class="sub">' +
+        cell(t('gAppt'), w.done.appts, w.goal.appts, w.met.appts) + ' · ' + cell(t('gTurn'), w.done.turnups, w.goal.turnups, w.met.turnups) + (noLive ? '' : ' · ' + cell(t('gLive'), w.done.live, w.goal.live, w.met.live)) +
+        (w.goal.off.length ? ' · ' + t('gOffShort', { n: w.goal.off.length }) : '') + '</div></div>';
+    }).join('') : '<div class="note">' + t('gNoHist') + '</div>') + '</div>';
+    return out;
+  }
   function bind_today() {
     Array.prototype.forEach.call(document.querySelectorAll('[data-go]'), function (b) { b.onclick = function () { go(b.dataset.go); }; });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-gk]'), function (b) {
+      b.onclick = function () { var k = b.dataset.gk, v = Math.max(0, Math.round((S.goal[k] + parseFloat(b.dataset.d)) * 10) / 10); S.goal[k] = v; document.getElementById('g_' + k).textContent = v; };
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-goff]'), function (b) {
+      b.onclick = function () { var x = b.dataset.goff; if (S.goal.off[x]) delete S.goal.off[x]; else S.goal.off[x] = 1; b.classList.toggle('on', !!S.goal.off[x]); };
+    });
+    var gs = document.getElementById('gsave');
+    if (gs) gs.onclick = function () {
+      var y = document.getElementById('gyear'); S.goal.yearRM = y ? (parseFloat(String(y.value).replace(/[^0-9.]/g, '')) || 0) : 0;
+      var btn = this; btn.disabled = true; btn.textContent = t('sending');
+      api.post({ action: 'goals', goals: { monday: S.goal.monday, appts: S.goal.appts, turnups: S.goal.turnups, live: S.goal.live, off: Object.keys(S.goal.off).sort(), yearRM: S.goal.yearRM } })
+        .then(function () { S.goal = null; return reload(); }).then(function () { toast(t('gSaved')); })
+        .catch(function (e) { btn.disabled = false; btn.textContent = t('again'); toast(t('failed') + e.message); });
+    };
   }
 
   /* ---------- 日报: the Form's fields in Form order, + LIVE leads after LIVE hours ---------- */
@@ -645,32 +737,44 @@
       }).join('') + '</tbody></table></div>' +
       (any ? '' : '<div class="empty">' + t('noneYet') + '</div>') + '</div>' +
       '<div class="note">' + t('teamNote', { a: d.thresholds.turnup[0], b: d.thresholds.turnup[1], c: d.thresholds.live[0], d: d.thresholds.live[1] }) + '</div>';
-    return out;
+    return out + playbookHtml(d);
+  }
+  /* ---------- 做法: how the people who close run their week, counts only (19 Dec 2026) ---------- */
+  function playbookHtml(d) {
+    var pb = d.playbook; if (!pb) return '';
+    var byCloses = pb.by === 'closes';
+    var row = function (r, cls, label, no) {
+      return '<tr class="' + (cls || '') + '"><td>' + (no ? '<span class="pbno">' + no + '</span> ' : '') + (label || esc(r.name)) + '</td>' + (byCloses ? '<td class="g">' + (r.closes === undefined ? '' : n1(r.closes)) + '</td>' : '') +
+        '<td>' + n1(r.week.days) + '</td><td>' + n1(r.contactsDay) + '</td><td>' + n1(r.week.appts) + '</td><td>' + n1(r.week.turnups) + '</td><td>' + n1(r.week.live) + '</td><td>' + r.wafcg + '%</td></tr>';
+    };
+    var inTop = pb.me && pb.top.some(function (x) { return x.name === pb.me.name; });
+    return '<h2>' + t('pbH') + '</h2><div class="card pb"><div class="sub">' + t('pbSub', { a: dmy(pb.from), b: dmy(pb.to) }) + '</div>' +
+      '<div class="swipe"><table class="tbl wide-sm"><thead><tr><th>' + t('pbWho') + '</th>' + (byCloses ? '<th class="g">' + t('pbCloses') + '</th>' : '') + '<th>' + t('pbDays') + '</th><th>' + t('pbContacts') + '</th><th>' + t('pbAppt') + '</th><th>' + t('pbTurn') + '</th><th>' + t('pbLive') + '</th><th>' + t('pbWafcg') + '</th></tr></thead><tbody>' +
+      pb.top.map(function (r, i) { return row(r, r.name === d.me.name ? 'me' : '', null, i + 1); }).join('') +
+      row({ week: pb.avg.week, contactsDay: pb.avg.contactsDay, wafcg: pb.avg.wafcg }, 'total', t('pbAvg')) +
+      (pb.me && pb.me.days && !inTop ? row(pb.me, 'me', t('pbMe')) : '') +
+      '</tbody></table></div><div class="hint">' + t('swipe') + '</div><div class="note">' + t('pbNote') + '</div></div>';
   }
 
 
   /* ---------- 我的组 / My pod: Leader page (18 Dec 2026). Activity only, never money ---------- */
+  /* Context Not Control (Felix 19 Dec 2026): the Leader page draws NO red flags. A person appears first only when they wrote a 卡点
+     (they asked for help). The opener starts from the person's own goal, never from a gap the system found. */
   function podPrompt(m) {
-    var f = m.flags;
-    if (f.quiet) return m.silent === null ? t('p1Never') : t('p1Quiet', { n: m.silent });
-    if (f.noAppt) return t('p1NoAppt');
-    if (f.lowTurnup) return t('p1Turn');
-    if (f.newMiss) return t('p1New', { d: m.ramp.tenure, m: t('ms' + m.ramp.miss.charAt(0).toUpperCase() + m.ramp.miss.slice(1)) });
-    if (f.block) return t('p1Block', { b: esc(m.block.text) });
-    return t('p1Ok');
+    if (m.block) return t('p1Block', { b: esc(m.block.text) });
+    if (m.goal && m.goal.appts > 0) return t('p1Goal', { g: m.goal.appts, d: m.week.appt });
+    if (m.goal) return t('p1Ok');
+    return t('p1NoGoal');
   }
   function podFlags(m) {
     var o = '';
-    if (m.flags.quiet) o += '<span class="pill r">' + t('fQuiet') + '</span> ';
-    if (m.flags.newMiss) o += '<span class="pill y">' + t('fNew') + '</span> ';
-    if (m.flags.noAppt) o += '<span class="pill r">' + t('fNoAppt') + '</span> ';
-    if (m.flags.lowTurnup) o += '<span class="pill y">' + t('fTurn') + '</span> ';
-    if (m.flags.block) o += '<span class="pill y">' + t('fBlock') + '</span> ';
-    return o || '<span class="pill g">' + t('podOk') + '</span>';
+    if (m.help) o += '<span class="pill y">' + t('podHelp') + '</span> ';
+    if (m.goal) o += '<span class="pill g">' + t('podGoals') + '</span> ';
+    return o || '<span class="pill">' + t('podNoGoal') + '</span>';
   }
   function podCard(m, d) {
     var last = m.silent === null ? t('lastNever') : m.silent === 0 ? t('lastToday') : m.silent === 1 ? t('lastYst') : t('lastDays', { d: dmy(m.last), n: m.silent });
-    return '<div class="card pm' + (m.red ? ' alert' : '') + '">' +
+    return '<div class="card pm' + (m.help ? ' alert' : '') + '">' +
       '<div class="pmh"><b>' + esc(m.name) + '</b>' + (m.role === 'tm' ? ' <small>TM</small>' : '') + (m.rank ? ' <small>' + esc(m.rank) + '</small>' : '') +
       (m.via ? ' <small>' + t('podVia', { n: esc(m.via) }) + '</small>' : '') + (m.ramp && m.ramp.watch ? ' <small>' + t('tagNew', { d: m.ramp.tenure }) + '</small>' : '') + (m.today.filled ? ' <span class="green">●</span>' : '') + '</div>' +
       '<div class="pmf">' + podFlags(m) + '</div>' +
@@ -680,6 +784,7 @@
       }).join('') + '</div>' +
       '<div class="note">' + last + '</div>' +
       '<div class="note">' + t('weekLine', { a: m.week.appt, u: m.week.turnup, b: m.role === 'tm' ? '–' : m.week.booking }) + '</div>' +
+      (m.goal ? '<div class="note">' + t('podGoal', { a: m.goal.appts, u: m.goal.turnups, l: n1(m.goal.live), o: m.goal.off }) + '</div>' : '') +
       (m.block ? '<div class="pmb"><small>' + t('blockLabel') + ' · ' + dmy(m.block.date) + '</small><br>' + esc(m.block.text) + '</div>' : '') +
       '<div class="pmo"><small>' + t('oneH') + '</small><br>' + podPrompt(m) + '</div></div>';
   }
@@ -690,15 +795,15 @@
         : (RANKS_LEAD[d.me.rankNow] ? t('podEmptyPre', { r: esc(d.me.rankNow) }) : t('podEmpty'));
       return '<h2>' + t('podH', { n: 0 }) + '</h2><div class="card"><div class="empty">' + msg + '</div></div>';
     }
-    var need = p.members.filter(function (m) { return m.red; });
+    var need = p.members.filter(function (m) { return m.help; });
     var out = '<h2>' + t('podH', { n: s.n }) + '</h2><div class="note" style="margin:-6px 0 10px">' + t('podSub') + '</div>' +
       '<div class="card"><div class="grid4">' +
       tile(t('podFiled'), s.filledToday + '<small>/' + s.n + '</small>', '', s.filledToday === s.n ? 'ok' : '') +
-      tile(t('podRed'), s.red, '', s.red ? 'bad' : 'ok') +
+      tile(t('podRed'), s.help, '', s.help ? 'warn' : 'ok') +
       tile(t('podAppt'), s.appt, '') + tile(t('podTurn'), s.turnup, '') + '</div>' +
-      '<div class="note">' + t('podBook') + ' ' + s.booking + ' · ' + t('podLegend') + '</div></div>';
+      '<div class="note">' + t('podBook') + ' ' + s.booking + ' · ' + t('podGoals') + ' ' + s.goals + '/' + s.n + ' · ' + t('podLegend') + '</div></div>';
     if (need.length) out += '<h2>' + t('podNeed') + '</h2>' + need.map(function (m) { return podCard(m, d); }).join('');
-    var ok = p.members.filter(function (m) { return !m.red; });
+    var ok = p.members.filter(function (m) { return !m.help; });
     if (ok.length) out += '<h2>' + (need.length ? t('podOk') : t('podAll')) + '</h2>' + ok.map(function (m) { return podCard(m, d); }).join('');
     return out;
   }
@@ -709,7 +814,7 @@
   function vCompany(d) {
     var c = FCGCore.company(S.raw.tabs, S.raw.today), fc = d.fcg, out = '<h2>' + t('coH') + '</h2><div class="note" style="margin:-6px 0 10px">' + t('coSub') + '</div>';
     var flagTxt = function (p) {
-      var f = []; if (p.flags.quiet) f.push(t('fQuiet')); if (p.flags.noAppt) f.push(t('fNoAppt')); if (p.flags.lowTurnup) f.push(t('fTurn')); if (p.flags.block) f.push(t('fBlock'));
+      var f = []; if (p.flags.quiet) f.push(t('fQuiet')); if (p.flags.noAppt) f.push(t('fNoAppt')); if (p.flags.lowTurnup) f.push(t('fTurn')); if (p.flags.newMiss) f.push(t('fNew')); if (p.flags.block) f.push(t('fBlock'));
       return esc(p.name) + ' <small>' + f.join(' · ') + '</small>';
     };
     var any = false, ex = '';

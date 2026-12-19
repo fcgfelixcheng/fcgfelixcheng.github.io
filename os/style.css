@@ -356,3 +356,14 @@ html[data-theme=ivory] .board .pill.bd,html[data-theme=ios] .board .pill.bd{colo
 .step output{min-width:60px;padding:10px 4px}
 
 .sendbar .linkbtn{background:none;border:0;color:var(--muted);font-size:12px;margin-top:8px;padding:4px 10px;text-decoration:underline;cursor:pointer}
+/* ---- 2.17 (19 Dec 2026): heads-up (mine only), own goals, 做法 ---- */
+.hd{border-left:3px solid var(--gold)}
+.hdi{padding:8px 0;border-top:1px solid var(--line);font-size:13px}.hd .sub+.hdi{border-top:0;margin-top:4px}
+.hdi b{display:block}.hdi small{color:var(--muted);font-size:11px}
+.gchips{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:8px}
+.gchips button{border:1px solid var(--line);background:var(--card2);border-radius:10px;padding:6px 0;font-size:12px;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:2px}
+.gchips button small{font-size:10px}.gchips button.on{border-color:var(--gold);color:var(--gold);background:rgba(var(--gold-rgb,212,160,48),.12)}
+.goals .field{padding:10px 0}.goals .primary{margin-top:12px}
+.gw{padding:9px 0;border-top:1px solid var(--line);font-size:13px}.gw .sub{margin-top:3px}
+.pbno{display:inline-block;min-width:18px;text-align:center;font-weight:900;color:var(--gold)}
+.strip .planned .dot{border-color:var(--green);background:transparent}
