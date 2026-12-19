@@ -213,7 +213,8 @@ html[data-theme=ivory] .sendbar .primary,html[data-theme=ios] .sendbar .primary{
 .sw .dots{display:flex}.sw .dots i{width:24px;height:24px;border-radius:50%;border:1px solid rgba(128,128,128,.45);margin-right:-8px}
 
 /* FCG logo: the white PNG is used as a mask so it takes the theme's accent colour */
-.flogo{display:inline-block;width:50px;height:24px;background:var(--gold);-webkit-mask:url(fcg-logo.png) center/contain no-repeat;mask:url(fcg-logo.png) center/contain no-repeat}
+.flogo{display:inline-block;width:50px;height:24px;background:#fff;-webkit-mask:url(fcg-logo.png) center/contain no-repeat;mask:url(fcg-logo.png) center/contain no-repeat}
+html[data-theme=ivory] .flogo,html[data-theme=ios] .flogo{background:var(--text)} /* white logo on dark themes, dark on the two light themes */
 /* start-up intro, same idea as the FCG website: logo flies in, gold shine, reflection, flare, dust */
 html.fi-lock,html.fi-lock body{overflow:hidden}
 #fcgIntro{position:fixed;inset:0;z-index:100;overflow:hidden;cursor:pointer;
