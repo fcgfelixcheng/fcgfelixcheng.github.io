@@ -201,8 +201,20 @@
     if (S.lang === 'en') return ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][w] + ' ' + d.getDate() + ' ' + ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.getMonth()];
     return (d.getMonth() + 1) + '月' + d.getDate() + '日 ' + t('dowLong')[w];
   }
+  /* motion: every switch animates (page, day toggle, view-as, login, sheet, toast, colour tone) */
+  var TAB_ORDER = ['report', 'today', 'pod', 'team', 'master'];
+  function animateIn(kind) {
+    $view.setAttribute('data-anim', kind || 'f');
+    $view.classList.remove('vin'); void $view.offsetWidth;
+    Array.prototype.forEach.call($view.children, function (c, i) { c.style.setProperty('--i', Math.min(i, 9)); });
+    $view.classList.add('vin');
+  }
+  function closeSheet(el) {
+    if (!el.parentNode || el.classList.contains('out')) return;
+    el.classList.add('out'); setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 240);
+  }
   function toast(msg) {
-    var el = document.getElementById('toast'); el.textContent = msg; el.hidden = false;
+    var el = document.getElementById('toast'); el.hidden = true; void el.offsetWidth; el.textContent = msg; el.hidden = false;
     clearTimeout(toast._t); toast._t = setTimeout(function () { el.hidden = true; }, 2800);
   }
   function greet() { var h = new Date().getHours(); return t('greet')[h < 12 ? 0 : h < 18 ? 1 : 2]; }
@@ -262,6 +274,7 @@
         '<button class="primary" id="lgo" type="button">' + t('enter') + '</button>' +
         '<div class="note" style="text-align:center;margin-top:18px">' + t('iosTip') + '</div></div>';
       document.getElementById('lang2').onclick = $lang.onclick;
+      animateIn('f');
       var last = null; try { last = JSON.parse(localStorage.getItem('fcgos.last')); } catch (e) {}
       if (last && names.indexOf(last) >= 0) document.getElementById('lname').value = last;
       function go() {
@@ -302,6 +315,7 @@
     var pick = document.getElementById('asPick');
     if (pick) pick.onchange = function () { S.as = pick.value === S.auth.name ? null : pick.value; S.form = null; rebuild(); render(); };
     bind[S.tab] && bind[S.tab](d);
+    animateIn(S.anim); S.anim = 'f';
     window.scrollTo(0, 0);
   }
   Array.prototype.forEach.call(document.querySelectorAll('#tabs button'), function (b) { b.onclick = function () { go(b.dataset.tab); }; });
@@ -317,13 +331,14 @@
   ];
   function applyTheme(id) {
     var th = THEMES.filter(function (x) { return x.id === id; })[0] || THEMES[0];
+    var rt = document.documentElement; if (applyTheme.ready) { rt.classList.add('theming'); clearTimeout(applyTheme._t); applyTheme._t = setTimeout(function () { rt.classList.remove('theming'); }, 650); }
     document.documentElement.setAttribute('data-theme', th.id);
     var m = document.querySelector('meta[name=theme-color]'); if (m) m.setAttribute('content', th.tc);
     try { localStorage.setItem('fcgos.theme', th.id); } catch (e) {}
     return th.id;
   }
   var curTheme = 'gold'; try { curTheme = localStorage.getItem('fcgos.theme') || 'gold'; } catch (e) {}
-  curTheme = applyTheme(curTheme);
+  curTheme = applyTheme(curTheme); applyTheme.ready = true;
   function openThemes() {
     var el = document.createElement('div'); el.className = 'sheet';
     function draw() {
@@ -333,14 +348,14 @@
         }).join('') + '</div>';
       Array.prototype.forEach.call(el.querySelectorAll('.sw'), function (b) { b.onclick = function (ev) { ev.stopPropagation(); curTheme = applyTheme(b.dataset.t); draw(); }; });
     }
-    el.onclick = function (ev) { if (ev.target === el) document.body.removeChild(el); };
+    el.onclick = function (ev) { if (ev.target === el) closeSheet(el); };
     draw(); document.body.appendChild(el);
   }
   document.getElementById('themeBtn').onclick = openThemes;
   document.getElementById('who').onclick = function () {
     if (confirm(t('logout', { n: S.auth.name }))) { localStorage.removeItem('fcgos.auth'); S.auth = null; S.data = null; S.raw = null; S.as = null; showLogin(); }
   };
-  function go(tab) { S.tab = tab; if (tab === 'report') S.form = null; render(); }
+  function go(tab) { S.anim = tab === S.tab ? 'f' : TAB_ORDER.indexOf(tab) > TAB_ORDER.indexOf(S.tab) ? 'r' : 'l'; S.tab = tab; if (tab === 'report') S.form = null; render(); }
 
   /* ---------- 今日 = my page ---------- */
   var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -517,7 +532,7 @@
   }
   function bind_report() {
     Array.prototype.forEach.call(document.querySelectorAll('[data-day]'), function (b) {
-      b.onclick = function () { S.reportDay = b.dataset.day; S.form = null; render(); };
+      b.onclick = function () { S.reportDay = b.dataset.day; S.form = null; S.anim = b.dataset.day === 'yesterday' ? 'r' : 'l'; render(); };
     });
     Array.prototype.forEach.call(document.querySelectorAll('.step button'), function (b) {
       b.onclick = function () {

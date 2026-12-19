@@ -279,3 +279,34 @@ nav button{min-width:0}
 .msr{display:flex;gap:12px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}.msr small{color:var(--muted);font-size:12px}
 .msi{width:26px;height:26px;border-radius:50%;border:1.5px solid var(--grey);display:flex;align-items:center;justify-content:center;font-size:14px;flex:none;color:var(--muted)}
 .msr.ok .msi{background:var(--green);border-color:var(--green);color:#08130F}.msr.warn .msi{border-color:var(--yellow);color:var(--yellow)}.msr.bad .msi{border-color:var(--red);color:var(--red)}.msr.bad small{color:var(--red)}
+
+/* ---------- motion: every switch animates ---------- */
+:root{--ease:cubic-bezier(.2,.8,.2,1)}
+#view.vin>*:not(.sendbar){animation:vIn .55s var(--ease) both;animation-delay:calc(var(--i,0)*45ms)}
+#view[data-anim=r]{--dx:38px}#view[data-anim=l]{--dx:-38px}#view[data-anim=f]{--dx:0px}
+@keyframes vIn{from{opacity:0;transform:translate3d(var(--dx,0),16px,0) scale(.985)}to{opacity:1;transform:none}}
+#view.vin .sendbar{animation:fadeIn .5s ease .25s both}
+#view.vin .bar .fil{transform-origin:0 50%;animation:growX .9s var(--ease) .25s both}
+@keyframes growX{from{transform:scaleX(0)}}
+@keyframes fadeIn{from{opacity:0}}
+@keyframes fadeOut{to{opacity:0}}
+nav button{transition:color .25s var(--ease)}
+nav button i{transition:transform .4s var(--ease)}
+nav button.on i{transform:translateY(-3px) scale(1.2)}
+button{transition:transform .15s var(--ease),background-color .25s,color .25s,border-color .25s,opacity .25s}
+button:not(:disabled):active{transform:scale(.95)}
+.seg button{transition:background-color .3s var(--ease),color .3s var(--ease)}
+.sheet{animation:fadeIn .28s ease both}
+.sheet>div{animation:sheetUp .45s var(--ease) both}
+.sheet.out{animation:fadeOut .24s ease both}
+.sheet.out>div{animation:sheetDown .24s ease both}
+@keyframes sheetUp{from{transform:translateY(100%)}}
+@keyframes sheetDown{to{transform:translateY(100%)}}
+#toast:not([hidden]){animation:toastIn .42s var(--ease) both}
+@keyframes toastIn{from{opacity:0;transform:translate(-50%,18px) scale(.95)}}
+html.theming,html.theming *{transition:background-color .55s var(--ease),color .55s var(--ease),border-color .55s var(--ease),fill .55s var(--ease),box-shadow .55s var(--ease)!important}
+@media (prefers-reduced-motion:reduce){
+  #view.vin>*:not(.sendbar){animation:fadeIn .3s ease both;animation-delay:0s}
+  #view.vin .bar .fil{animation:none}nav button.on i{transform:none}
+  .sheet>div,.sheet.out>div{animation:none}#toast:not([hidden]){animation:fadeIn .25s ease both}
+}
