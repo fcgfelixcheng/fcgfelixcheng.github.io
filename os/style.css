@@ -336,3 +336,12 @@ html[data-theme=ivory] .board .pill.bd,html[data-theme=ios] .board .pill.bd{colo
 .board .bi.now{animation:bdPulse 1.8s ease-in-out infinite}
 @keyframes bdPulse{50%{background:rgba(var(--gold-rgb,212,160,48),.10)}}
 @media (prefers-reduced-motion:reduce){.board .bi.now{animation:none}}
+
+.board .pill.msg{background:var(--gold);color:var(--ink);font-weight:800}
+.board .bi .msgtxt{white-space:pre-wrap}
+
+/* countdown to New Year */
+.cd{display:flex;align-items:center;gap:14px;border-color:rgba(var(--gold-rgb,212,160,48),.5);background:linear-gradient(120deg,rgba(var(--gold-rgb,212,160,48),.16),var(--card) 70%)}
+.cd .cdnum{font-size:46px;font-weight:800;line-height:1;color:var(--gold);min-width:64px;text-align:center;font-variant-numeric:tabular-nums;text-shadow:0 0 22px rgba(var(--gold-rgb,212,160,48),.45)}
+.cd .cdh{font-weight:800;font-size:16px}.cd .cdu{margin-left:auto;font-size:13px;color:var(--muted);align-self:flex-end}
+.cd0{justify-content:center}.cd0 .cdbig{font-size:22px;font-weight:800;color:var(--gold);letter-spacing:.04em}

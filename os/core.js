@@ -302,6 +302,13 @@ var FCGCore = (function () {
     return out.sort(function (p, q) { return p.date < q.date ? -1 : p.date > q.date ? 1 : 0; });
   }
 
+  /* notices Felix wrote in tab 公告 that are live today: [start, end, text, to]; newest start first */
+  function noticesOf(rows, todayISO) {
+    return (rows || []).filter(function (r) { var a = str(r[0]), b = str(r[1]) || a; return a && a <= todayISO && todayISO <= b; })
+      .map(function (r) { return { from: str(r[0]), to: str(r[1]) || str(r[0]), text: str(r[2]), who: str(r[3]) }; })
+      .sort(function (p, q) { return p.from < q.from ? 1 : p.from > q.from ? -1 : 0; });
+  }
+
   function build(tabs, name, todayISO) {
     var roster = table(tabs.roster);
     var meRow = roster.filter(function (r) { return str(r['名字']) === name; })[0];
@@ -455,7 +462,7 @@ var FCGCore = (function () {
     var isLeader = (RANK_ORDER[me.rankNow] || 0) >= RANK_ORDER['Pre leader'] || pod.members.length > 0;
 
     return {
-      pod: pod, isLeader: isLeader, ramp: ramp, weekCases: weekCases, birthdays: birthdaysWeek(roster, todayISO),
+      pod: pod, isLeader: isLeader, ramp: ramp, weekCases: weekCases, birthdays: birthdaysWeek(roster, todayISO), notices: noticesOf(tabs.notices, todayISO),
       me: me, fcg: fcg, totals: totals, months: months, today: todayISO, todayReport: todayRep, yesterdayReport: ystRep, streak: streak, act: act, thresholds: th,
       money: money, rank: rank, gdv: gdv, projects: projects, otherSales: otherSales, projectTotal: projects.length ? ptotal : null, doFirst: doFirst, board: board,
       rosterNames: roster.map(function (r) { return str(r['名字']); }).sort(function (p, q) { return p.localeCompare(q, 'en', { sensitivity: 'base', numeric: true }); }), ladderStart: FCG.ladderStart
