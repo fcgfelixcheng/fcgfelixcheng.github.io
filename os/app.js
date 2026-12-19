@@ -533,7 +533,7 @@
       d.projects.map(function (p) { return prow(p); }).join('') + prow(d.projectTotal, 'total') + '</tbody></table></div><div class="hint">' + t('swipe') + '</div>' : '<div class="empty">' + t('noProj') + '</div>') +
       (d.otherSales && d.otherSales.convertN ? '<div class="note">' + t('otherNote', { n: n2(d.otherSales.convertN), rm: rmS(d.otherSales.convertRM) }) + '</div>' : '') +
       '<div class="note">' + t('projNote') + '</div></div>';
-    out += '<h2>' + t('codeH') + '</h2><div class="card"><div class="grid2">' + tile(t('codeAttire'), '', t('codeAttireS')) + tile(t('codePro'), '', t('codeProS')) + '</div><div class="grid2">' + tile(t('codeChar'), '', t('codeCharS')) + '</div></div>';
+    out += '<h2>' + t('codeH') + '</h2><div class="card"><div class="grid2">' + tile(t('codeChar'), '', t('codeCharS')) + tile(t('codePro'), '', t('codeProS')) + '</div><div class="grid2">' + tile(t('codeAttire'), '', t('codeAttireS')) + '</div></div>';
     return out;
   }
   function bind_today() {
