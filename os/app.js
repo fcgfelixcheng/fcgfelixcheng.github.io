@@ -828,6 +828,13 @@
 
   /* ---------- start ---------- */
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');
+  /* if a newer build is already published, drop the caches and reload once (guard: one try per version) */
+  fetch('config.js?cb=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (tx) {
+    var m = tx.match(/VERSION:\s*'([^']+)'/), cur = (CFG.VERSION || '');
+    if (!m || !cur || m[1] === cur) return;
+    try { if (sessionStorage.getItem('fcgos.upd') === m[1]) return; sessionStorage.setItem('fcgos.upd', m[1]); } catch (e) { return; }
+    (window.caches ? caches.keys().then(function (ks) { return Promise.all(ks.map(function (k) { return caches.delete(k); })); }) : Promise.resolve()).then(function () { location.reload(); });
+  }).catch(function () {});
   try { S.auth = JSON.parse(localStorage.getItem('fcgos.auth')); } catch (e) { S.auth = null; }
   if (S.auth && S.auth.name && S.auth.pin) reload().catch(function (e) { S.auth = null; showLogin(e.message); });
   else showLogin();
