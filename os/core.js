@@ -177,8 +177,9 @@ var FCGCore = (function () {
       var flags = {
         newMiss: !!(rp && rp.watch && rp.miss),
         quiet: silent === null || silent >= 2,
-        noAppt: a.dow >= 3 && a.week.appt === 0,
-        lowTurnup: a.dow >= 4 && a.week.appt > 0 && a.week.turnupLight === 'bad',
+        /* off days (report marked [OFF]) do not count as working days, so a person off most of the week is not flagged */
+        noAppt: a.dow - a.week.offDays >= 3 && a.week.appt === 0,
+        lowTurnup: a.dow - a.week.offDays >= 4 && a.week.appt > 0 && a.week.turnupLight === 'bad',
         block: !!blk
       };
       var score = (flags.quiet ? 8 : 0) + (flags.noAppt ? 4 : 0) + (flags.newMiss ? 3 : 0) + (flags.lowTurnup ? 2 : 0) + (flags.block ? 1 : 0);
