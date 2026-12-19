@@ -310,3 +310,17 @@ html.theming,html.theming *{transition:background-color .55s var(--ease),color .
   #view.vin .bar .fil{animation:none}nav button.on i{transform:none}
   .sheet>div,.sheet.out>div{animation:none}#toast:not([hidden]){animation:fadeIn .25s ease both}
 }
+
+/* page change: gold line slides under the tab bar, a light sweeps across the top, bigger slide */
+#view[data-anim=r]{--dx:64px}#view[data-anim=l]{--dx:-64px}
+@keyframes vIn{from{opacity:0;filter:blur(6px);transform:translate3d(var(--dx,0),18px,0) scale(.97)}to{opacity:1;filter:none;transform:none}}
+nav{overflow:visible}
+nav .tabind{position:absolute;top:-1px;left:0;height:3px;border-radius:0 0 3px 3px;background:var(--gold);box-shadow:0 0 14px 2px rgba(var(--gold-rgb,212,160,48),.8);transition:transform .5s var(--ease),width .5s var(--ease);pointer-events:none}
+#sweep{position:fixed;left:50%;top:0;width:100%;max-width:480px;height:3px;translate:-50% 0;z-index:30;pointer-events:none;opacity:0;overflow:hidden}
+#sweep.go{animation:swFade .9s ease both}
+#sweep::after{content:"";position:absolute;top:0;bottom:0;width:38%;background:linear-gradient(90deg,transparent,var(--gold2,#fff3cf),#fff,var(--gold2,#fff3cf),transparent);box-shadow:0 0 18px 4px rgba(var(--gold-rgb,212,160,48),.7)}
+#sweep.fwd::after{animation:swR .9s var(--ease) both}#sweep.rev::after{animation:swL .9s var(--ease) both}
+@keyframes swR{from{left:-40%}to{left:102%}}@keyframes swL{from{left:102%}to{left:-40%}}
+@keyframes swFade{0%{opacity:0}12%{opacity:1}80%{opacity:1}100%{opacity:0}}
+nav button:not(:disabled):active i{transform:scale(1.35)}
+@media (prefers-reduced-motion:reduce){nav .tabind{transition:none}#sweep.go{animation:none}#sweep::after{animation:none!important}}

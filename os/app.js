@@ -203,7 +203,18 @@
   }
   /* motion: every switch animates (page, day toggle, view-as, login, sheet, toast, colour tone) */
   var TAB_ORDER = ['report', 'today', 'pod', 'team', 'master'];
+  var $ind = document.createElement('i'); $ind.className = 'tabind'; document.getElementById('tabs').appendChild($ind);
+  var $sweep = document.createElement('div'); $sweep.id = 'sweep'; document.body.appendChild($sweep);
+  function moveInd() {
+    var on = document.querySelector('#tabs button.on'); if (!on) return;
+    $ind.style.width = on.offsetWidth * .5 + 'px'; $ind.style.transform = 'translateX(' + (on.offsetLeft + on.offsetWidth * .25) + 'px)';
+  }
+  window.addEventListener('resize', moveInd);
+  function sweepGo(dir) {
+    $sweep.className = ''; void $sweep.offsetWidth; $sweep.className = 'go ' + (dir === 'l' ? 'rev' : 'fwd');
+  }
   function animateIn(kind) {
+    moveInd(); if (kind === 'r' || kind === 'l') sweepGo(kind);
     $view.setAttribute('data-anim', kind || 'f');
     $view.classList.remove('vin'); void $view.offsetWidth;
     Array.prototype.forEach.call($view.children, function (c, i) { c.style.setProperty('--i', Math.min(i, 9)); });
