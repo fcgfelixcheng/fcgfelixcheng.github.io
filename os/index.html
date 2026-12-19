@@ -12,7 +12,7 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <script>try{var t=localStorage.getItem('fcgos.theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
-<link rel="stylesheet" href="style.css?v=24">
+<link rel="stylesheet" href="style.css?v=25">
 </head>
 <body>
 <div id="fcgIntro" aria-hidden="true">
@@ -24,6 +24,7 @@
   <div class="fi-dust"></div>
   <div class="fi-stage"><div class="fi-logo"></div><div class="fi-logo fi-refl"></div><div class="fi-flare"></div></div>
   <p class="fi-tag"><b>FCG OS</b><span>Your team · your numbers</span></p>
+  <ul class="fi-code"><li><b>穿着</b><small>Attire</small></li><li><b>专业</b><small>Professional</small></li><li><b>品德</b><small>Character</small></li></ul>
   <button class="fi-skip" type="button" tabindex="-1">Tap to skip</button>
 </div>
 <script>(function(){var el=document.getElementById('fcgIntro'),root=document.documentElement;if(!el)return;
@@ -32,7 +33,7 @@ var rm=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches
 var d=el.querySelector('.fi-dust'),s='';for(var k=0;k<16;k++){s+='<i style="left:'+(8+Math.random()*84).toFixed(1)+'%;top:'+(30+Math.random()*60).toFixed(1)+'%;--s:'+(1.5+Math.random()*2.5).toFixed(1)+'px;--d:'+(3.5+Math.random()*3).toFixed(1)+'s;--dl:'+(Math.random()*3).toFixed(1)+'s"></i>';}d.innerHTML=s;
 root.classList.add('fi-lock');var done=false,t;
 function end(){if(done)return;done=true;clearTimeout(t);root.classList.remove('fi-lock');el.classList.add('fi-out');setTimeout(function(){if(el.parentNode)el.parentNode.removeChild(el);},900);}
-t=setTimeout(end,rm?600:4400);el.addEventListener('click',end);window.addEventListener('keydown',end);})();</script>
+t=setTimeout(end,rm?2600:6600);el.addEventListener('click',end);window.addEventListener('keydown',end);})();</script>
 <div id="app">
   <header id="top" hidden>
     <div class="brand"><i class="flogo" role="img" aria-label="FCG"></i><span class="os">OS</span></div>
@@ -50,6 +51,6 @@ t=setTimeout(end,rm?600:4400);el.addEventListener('click',end);window.addEventLi
 </div>
 <script src="config.js?v=2"></script>
 <script src="core.js?v=20"></script>
-<script src="app.js?v=34"></script>
+<script src="app.js?v=35"></script>
 </body>
 </html>
