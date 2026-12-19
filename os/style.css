@@ -354,3 +354,5 @@ html[data-theme=ivory] .board .pill.bd,html[data-theme=ios] .board .pill.bd{colo
 
 
 .step output{min-width:60px;padding:10px 4px}
+
+.sendbar .linkbtn{background:none;border:0;color:var(--muted);font-size:12px;margin-top:8px;padding:4px 10px;text-decoration:underline;cursor:pointer}

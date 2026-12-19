@@ -22,7 +22,7 @@
       kBooking: 'Booking 收单', kAppt: 'Appt 约见', kTurnup: 'Turn up 到场', kLive: 'TT LIVE', kLeads: '广告线索', kLiveLeads: 'LIVE 线索', leadsShort: '{n} leads',
       avg4: '4 周平均 {n}', liveBar: 'LIVE 每周 {n} h', liveDone: '达标', liveGap: '还差 {n} h',
       dow: ['一', '二', '三', '四', '五', '六', '日'], dowLong: ['周一', '周二', '周三', '周四', '周五', '周六', '周日'], isToday: ' · 今天',
-      lgFilled: '交了', lgMissing: '没交', lgFuture: '还没到', ribaoDays: '收工 {a} / {b} 天', thDay: '日', thRibao: '收工', thBooking: 'Booking', thAppt: 'Appt', thTurnup: 'Turn up', thLive: 'LIVE h', thLiveLeads: 'LIVE 线索',
+      lgFilled: '交了', lgMissing: '没交', lgFuture: '还没到', ribaoDays: '收工 {a} / {b} 天', offBtn: '今天休息（Off day）', offDone: '休息日 ✓', offSent: '休息日，已记上', offNote: '休息日也算收工，一周 7 天', lgOff: '休息', thDay: '日', thRibao: '收工', thBooking: 'Booking', thAppt: 'Appt', thTurnup: 'Turn up', thLive: 'LIVE h', thLiveLeads: 'LIVE 线索',
       weekNote: '标配：两人一组每天 LIVE 4 小时，5 天 = 20 小时。本周 = 周一到周日，算到今天。4 周平均 = 之前 4 个整周。数字来自你每天交的日报。',
       tmNote: 'Telemarketer 没有收入目标，只看 Appt、Turn up{live} 和广告线索。', tmLive: '、LIVE',
       cashH: '今年现金收入 vs RM100K', ahead: '超前', behind: '落后', cashNote: '红线 = 按 RM100K 的进度，今天应该在哪里。佣金 = ERP Commission Summary 自己的单（不含 overriding）。只有你看得到。',
@@ -106,7 +106,7 @@
       kBooking: 'Booking', kAppt: 'Appt', kTurnup: 'Turn up', kLive: 'TT LIVE', kLeads: 'Ad leads', kLiveLeads: 'LIVE leads', leadsShort: '{n} leads',
       avg4: '4-wk avg {n}', liveBar: 'LIVE {n} h a week', liveDone: 'done', liveGap: '{n} h to go',
       dow: ['M', 'T', 'W', 'T', 'F', 'S', 'S'], dowLong: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], isToday: ' · today',
-      lgFilled: 'filled', lgMissing: 'missing', lgFuture: 'ahead', ribaoDays: 'wrapped up {a} of {b} days', thDay: 'Day', thRibao: 'Wrap up', thBooking: 'Booking', thAppt: 'Appt', thTurnup: 'Turn up', thLive: 'LIVE h', thLiveLeads: 'LIVE leads',
+      lgFilled: 'filled', lgMissing: 'missing', lgFuture: 'ahead', ribaoDays: 'wrapped up {a} of {b} days', offBtn: 'Off day today', offDone: 'Off day ✓', offSent: 'Off day logged', offNote: 'An off day counts as wrapped up. 7 days a week', lgOff: 'off', thDay: 'Day', thRibao: 'Wrap up', thBooking: 'Booking', thAppt: 'Appt', thTurnup: 'Turn up', thLive: 'LIVE h', thLiveLeads: 'LIVE leads',
       weekNote: 'Standard: LIVE 4 h a day as a pair, 5 days = 20 h. This week = Monday to Sunday, counted up to today. 4-wk avg = the four full weeks before this one. Numbers come from the report you fill every day.',
       tmNote: 'Telemarketers have no income target: only Appt, Turn up{live} and ad leads.', tmLive: ', LIVE',
       cashH: 'Cash income this year vs RM100K', ahead: 'ahead by', behind: 'behind by', cashNote: 'Red tick = where you should be today at RM100K pace. Commission = ERP Commission Summary, own cases (overriding not counted). Only you can see this.',
@@ -458,14 +458,14 @@
       var c = x.future ? 'future' : x.filled ? 'filled' : 'missing';
       return '<div class="d ' + c + (x.isToday ? ' today' : '') + '"><span class="w">' + t('dow')[i] + '</span><span class="dot"></span><span class="n">' + dmy(x.date).split('/')[0] + '</span></div>';
     }).join('') + '</div>';
-    out += '<div class="legend"><span class="dot filled"></span> ' + t('lgFilled') + ' <span class="dot missing"></span> ' + t('lgMissing') + ' <span class="dot future"></span> ' + t('lgFuture') + ' · ' + t('ribaoDays', { a: a.week.days, b: a.dow }) + '</div>';
+    out += '<div class="legend"><span class="dot filled"></span> ' + t('lgFilled') + ' <span class="dot missing"></span> ' + t('lgMissing') + ' <span class="dot future"></span> ' + t('lgFuture') + ' · ' + t('ribaoDays', { a: a.week.days, b: 7 }) + '</div>';
     out += '<div class="swipe"><table class="tbl wide-sm"><thead><tr><th>' + t('thDay') + '</th><th>' + t('thRibao') + '</th>' + (tm ? '' : '<th>' + t('thBooking') + '</th>') + '<th>' + t('thAppt') + '</th><th>' + t('thTurnup') + '</th>' +
       (noLive ? '' : '<th>' + t('thLive') + '</th><th>' + t('thLiveLeads') + '</th>') + '</tr></thead><tbody>' +
       a.days.map(function (x, i) {
         var lbl = t('dowLong')[i] + ' ' + dmy(x.date);
         if (x.future) return '<tr class="future"><td>' + lbl + '</td><td colspan="6"></td></tr>';
         return '<tr' + (x.isToday ? ' class="today"' : '') + '><td>' + lbl + (x.isToday ? t('isToday') : '') + '</td>' +
-          '<td>' + (x.filled ? '<span class="green">' + t('lgFilled') + '</span>' : '<span class="red">' + t('lgMissing') + '</span>') + '</td>' + (tm ? '' : '<td>' + x.booking + '</td>') + '<td>' + x.appt + '</td><td>' + x.turnup + '</td>' +
+          '<td>' + (x.off ? '<span class="green">' + t('lgOff') + '</span>' : x.filled ? '<span class="green">' + t('lgFilled') + '</span>' : '<span class="red">' + t('lgMissing') + '</span>') + '</td>' + (tm ? '' : '<td>' + x.booking + '</td>') + '<td>' + x.appt + '</td><td>' + x.turnup + '</td>' +
           (noLive ? '' : '<td>' + n1(x.live) + '</td><td>' + x.liveLeads + '</td>') + '</tr>';
       }).join('') + '</tbody></table></div>';
     out += '<div class="note">' + t('weekNote') + '</div></div>';
@@ -569,7 +569,7 @@
     var f = S.form;
     var out = '<div class="pghead"><h1>' + t('repTitle') + '</h1><div class="seg small"><button data-day="today" class="' + (S.reportDay === 'today' ? 'on' : '') + '">' + t('dToday', { d: dmy(d.today) }) + '</button>' +
       '<button data-day="yesterday" class="' + (S.reportDay === 'yesterday' ? 'on' : '') + '">' + t('dYesterday') + '</button></div></div>';
-    out += '<div class="sub" style="margin:0 4px 10px">' + niceDate(date) + (existing ? ' · <b class="green">' + t('submitted') + '</b>' : '') + '</div>';
+    out += '<div class="sub" style="margin:0 4px 10px">' + niceDate(date) + (existing ? ' · <b class="green">' + (existing.off ? t('offDone') : t('submitted')) + '</b>' : '') + '</div>';
     out += '<h2>' + t('repHead') + '</h2><div class="sub" style="margin:-4px 4px 8px">' + t('dragHint') + '</div><div class="card">' + STEP1.map(function (x) { return stepper(x, f); }).join('') +
       '<div class="field"><label>' + t('f').wafcg + '</label><div class="yn"><button type="button" data-yn="1" class="y ' + (f.wafcg === true ? 'on' : '') + '">' + t('yes') + '</button>' +
       '<button type="button" data-yn="0" class="n ' + (f.wafcg === false ? 'on' : '') + '">' + t('no') + '</button></div></div>' +
@@ -579,6 +579,7 @@
     out += '<div class="card"><label class="sub">' + t('f').block + ' ' + t('blockSub') + '</label>' +
       '<textarea id="block" class="in" rows="2" style="margin-top:6px" placeholder="' + esc(t('blockPh')) + '">' + esc(f.block) + '</textarea></div>';
     out += '<div class="note" style="text-align:center">' + t('sendNote') + '</div><div class="sendbar"><button class="primary" id="send" type="button">' + (existing ? t('update') : t('send')) + '</button>' +
+      '<button class="linkbtn" id="offday" type="button">' + t('offBtn') + '</button>' +
       '<div class="sendnote">' + niceDate(date) + ' · ' + t('sendShort') + '</div></div>';
     return out;
   }
@@ -608,6 +609,14 @@
         Array.prototype.forEach.call(document.querySelectorAll('[data-yn]'), function (x) { x.classList.toggle('on', x === b); });
       };
     });
+    var off = document.getElementById('offday');
+    if (off) off.onclick = function () {
+      var f = blankForm(S.form.date); f.wafcg = false; f.block = '[OFF]';
+      var btn = this; btn.disabled = true;
+      api.post({ action: 'report', report: f }).then(reload).then(function () {
+        S.tab = 'today'; S.form = null; render(); toast(t('offSent'));
+      }).catch(function (e) { btn.disabled = false; toast(t('failed') + e.message); });
+    };
     var send = document.getElementById('send');
     if (!send) return;
     send.onclick = function () {
@@ -630,7 +639,7 @@
       d.board.map(function (x) {
         var noLive = x.role === 'tm' && x.name !== 'Pavi';
         return '<tr class="' + (x.name === d.me.name ? 'me' : '') + '"><td>' + esc(x.name) + (x.role === 'tm' ? ' <small>TM</small>' : '') + (x.todayFilled ? ' <span class="green">●</span>' : '') + '</td>' +
-          '<td>' + x.days + '/' + x.dow + '</td><td>' + (x.role === 'tm' ? '–' : x.booking) + '</td><td>' + x.appt + '</td>' +
+          '<td>' + x.days + '/7</td><td>' + (x.role === 'tm' ? '–' : x.booking) + '</td><td>' + x.appt + '</td>' +
           '<td><span class="light ' + x.turnupLight + '"></span>' + x.turnup + '</td>' +
           '<td>' + (noLive ? '–' : '<span class="light ' + x.liveLight + '"></span>' + n1(x.live)) + '</td><td>' + (noLive ? '–' : x.liveLeads) + '</td></tr>';
       }).join('') + '</tbody></table></div>' +

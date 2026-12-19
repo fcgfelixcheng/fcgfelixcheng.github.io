@@ -69,8 +69,8 @@ var FCGCore = (function () {
       return {
         ts: str(r[0]), name: ALIAS[n] || n, date: str(r[2]).slice(0, 10),
         contacts: num(r[3]), appts: num(r[4]), turnups: num(r[5]), bookIn: num(r[6]), bookClose: num(r[7]), spa: num(r[8]),
-        live: num(r[9]), recruit: num(r[10]), adSpend: num(r[11]), adLeads: num(r[12]), block: str(r[13]), wafcg: str(r[14]) === '是',
-        liveLeads: num(r[15])
+        live: num(r[9]), recruit: num(r[10]), adSpend: num(r[11]), adLeads: num(r[12]), block: str(r[13]) === '[OFF]' ? '' : str(r[13]), wafcg: str(r[14]) === '是',
+        liveLeads: num(r[15]), off: str(r[13]) === '[OFF]'
       };
     });
   }
@@ -102,7 +102,7 @@ var FCGCore = (function () {
     var days = [];
     for (var i = 0; i < 7; i++) {
       var k = addDays(mon, i), dr = mine.filter(function (r) { return r.date === k; });
-      days.push({ date: k, future: k > todayISO, isToday: k === todayISO, filled: dr.length > 0,
+      days.push({ date: k, future: k > todayISO, isToday: k === todayISO, filled: dr.length > 0, off: dr.length > 0 && dr.every(function (r) { return r.off; }),
         booking: sum(dr, 'bookIn'), appt: sum(dr, 'appts'), turnup: sum(dr, 'turnups'), live: r1(sum(dr, 'live')), liveLeads: sum(dr, 'liveLeads') });
     }
     var live = r1(sum(wk, 'live'));
@@ -111,9 +111,9 @@ var FCGCore = (function () {
     var p4days = {}; p4.forEach(function (r) { p4days[r.date] = 1; });
     return {
       mon: mon, sun: sun, dow: dow,
-      today: { filled: td.length > 0, booking: sum(td, 'bookIn'), appt: sum(td, 'appts'), turnup: sum(td, 'turnups'), live: r1(sum(td, 'live')),
+      today: { filled: td.length > 0, off: td.length > 0 && td.every(function (r) { return r.off; }), booking: sum(td, 'bookIn'), appt: sum(td, 'appts'), turnup: sum(td, 'turnups'), live: r1(sum(td, 'live')),
         close: sum(td, 'bookClose'), spa: sum(td, 'spa'), contacts: sum(td, 'contacts'), leads: sum(td, 'adLeads'), liveLeads: sum(td, 'liveLeads') },
-      week: { days: Object.keys(filledDays).length, booking: sum(wk, 'bookIn'), appt: sum(wk, 'appts'), turnup: sum(wk, 'turnups'), live: live,
+      week: { days: Object.keys(filledDays).length, offDays: days.filter(function (x) { return x.off; }).length, booking: sum(wk, 'bookIn'), appt: sum(wk, 'appts'), turnup: sum(wk, 'turnups'), live: live,
         close: sum(wk, 'bookClose'), spa: sum(wk, 'spa'), leads: sum(wk, 'adLeads'), liveLeads: sum(wk, 'liveLeads'), contacts: sum(wk, 'contacts'),
         liveLight: light(live, th.live), turnupLight: light(sum(wk, 'turnups'), th.turnup) },
       avg4: { days: r1(Object.keys(p4days).length / 4), booking: r1(sum(p4, 'bookIn') / 4), appt: r1(sum(p4, 'appts') / 4),
