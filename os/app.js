@@ -51,6 +51,7 @@
       mSum: '合计', mTap: '点名字看那个人的页面', mFilled: '今天收工 {a} / {b}', mAhead: '超前', mBehind: '落后', mNote: '现金 = ERP 佣金自己的单，进度 = 按 RM100K 今天应该在哪里。GDV 只算项目单。Appt 报 = 他们收工里报的，Appt 名单 = FCG APPT GROUP 名单上的。Telemarketer 没有收入目标。只有你看得到这一页。',
       mGroup: '团队佣金 {c} / RM10M', mHeads: '{n} 人', mPast: '{a} / {b} 过 RM100K', mPendAll: '{n} 个 case pending',
       codeH: 'FCG 准则', codeAttire: '穿着', codeAttireS: 'Attire', codePro: '专业', codeProS: 'Professional', codeChar: '品德', codeCharS: 'Character',
+      wkH: '本周两单', wkWd: '平日（周一到周五）', wkWe: '周末（周六、周日）', wkOk: '✓ 有了', wkNo: '没有', wkWait: '还没有', wkWeWait: '周末还没到', wkNote: '方向：每个 agent 每周两单，平日 1 单、周末 1 单。按 ERP 的下单日期算 Booking，取消（Void）的也算，联名的单每人算 1 单。数据是 ERP {e} 读的，之后下的单要等下次读取才会出现。', mmWk: '本周 平日', mmWk2: '本周 周末',
       onList: '名单 {n}', monH: '订单 · 上月 vs 本月', monLast: '上月 · {m}', monCur: '本月 · {m}（到 {d}）', monSub: '本月转 Converted {s} · 取消 {c}', monPend: 'Pending · 全部还没转的单', monPendSub: '{c} 张单（所有月份）', monNone: 'ERP 暂时没有这个月的单',
       monNote: 'Booking = 这个月下的单，含取消（Void）的，联名按分成算。「本月转」是这个月转成 Converted 的，不管哪个月下的单（日期来自 ERP 单自己的记录）。Pending = 现在还没转的所有单。来自 ERP 单表（{e} 读的，最新一张单 {l}）。租、二手也在 ERP 单表里的话不会算进来，只算项目单。',
       bmH: '订单 · 上月 vs 本月 · 全团队', mmWho: '谁', mmBook: 'Booking', mmRM: 'RM', mmSigned: '本月转 Converted', mmPend: 'Pending（全部）', mmCanc: '取消', mmTeam: '团队合计',
@@ -133,6 +134,7 @@
       mSum: 'Total', mTap: 'Tap a name to open that person\'s page', mFilled: 'Wrapped up today {a} of {b}', mAhead: 'ahead', mBehind: 'behind', mNote: 'Cash = own cases in ERP commission; pace = where each should be today at RM100K. GDV counts project sales only. Appt rep. = what they report in Wrap Up, Appt list = what the FCG APPT GROUP list shows. Telemarketers have no income target. Only you can see this page.',
       mGroup: 'Group commission {c} of RM10M', mHeads: '{n} heads', mPast: '{a} of {b} past RM100K', mPendAll: '{n} cases pending',
       codeH: 'FCG code', codeAttire: 'Attire', codeAttireS: '穿着', codePro: 'Professional', codeProS: '专业', codeChar: 'Character', codeCharS: '品德',
+      wkH: 'Two cases a week', wkWd: 'Weekdays (Mon to Fri)', wkWe: 'Weekend (Sat, Sun)', wkOk: '✓ done', wkNo: 'none', wkWait: 'not yet', wkWeWait: 'weekend not here yet', wkNote: 'Direction: every agent, two cases a week, 1 on weekdays and 1 on the weekend. Counted as Booking by the ERP booking date, cancelled (Void) ones included, a joint case counts as 1 for each agent. Data read from ERP {e}; cases booked after that show up on the next read.', mmWk: 'This week weekdays', mmWk2: 'This week weekend',
       onList: 'On list {n}', monH: 'Booking · last month vs this month', monLast: 'Last month · {m}', monCur: 'This month · {m} (to {d})', monSub: 'converted this month {s} · cancelled {c}', monPend: 'Pending · every case not converted yet', monPendSub: '{c} cases (all months)', monNone: 'No cases in ERP for this month yet',
       monNote: 'Booking = cases booked in the month, cancelled (Void) ones included, joint cases split by share. Converted = cases converted this month, whatever month they were booked (date from the case log in ERP). Pending = every case not converted yet. From the ERP sales list (read {e}, newest case {l}). Project cases only.',
       bmH: 'Booking · last month vs this month · whole team', mmWho: 'Who', mmBook: 'Booking', mmRM: 'RM', mmSigned: 'Converted this month', mmPend: 'Pending (all)', mmCanc: 'Cancelled', mmTeam: 'Team total',
@@ -403,6 +405,15 @@
       }).join('') + '</tbody></table></div>';
     out += '<div class="note">' + t('weekNote') + '</div></div>';
 
+    if (!tm && d.weekCases) {
+      var wk = d.weekCases;
+      var wkTile = function (label, n, over, notYet) {
+        var st = n >= wk.target ? '<span class="green">' + t('wkOk') + '</span>' : notYet ? t('wkWeWait') : over ? '<span class="red">' + t('wkNo') + '</span>' : t('wkWait');
+        return tile(label, n + ' / ' + wk.target, st, n >= wk.target ? 'green' : '');
+      };
+      out += '<h2>' + t('wkH') + '</h2><div class="card"><div class="grid2">' + wkTile(t('wkWd'), wk.wd, wk.wdOver, false) + wkTile(t('wkWe'), wk.we, wk.weOver, !wk.weStarted) + '</div>' +
+        '<div class="note">' + t('wkNote', { e: esc(wk.erpDate || '–') }) + '</div></div>';
+    }
     if (!tm && d.months) {
       var mo = d.months, lc = mo.lastCase ? dmy(mo.lastCase) : '–';
       out += '<h2>' + t('monH') + '</h2><div class="card">';
@@ -693,11 +704,11 @@
       var mrow = function (x) {
         var tm = x.me.role === 'tm', mm = x.months;
         return '<tr class="mrow" data-who="' + esc(x.me.name) + '"><td>' + esc(x.me.name) + (tm ? ' <small>TM</small>' : '') + '</td>' +
-          (tm || !mm ? '<td>–</td><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td>' :
-          '<td>' + n2(mm.prev.n) + '</td><td>' + rmS(mm.prev.rm) + '</td><td><b>' + n2(mm.cur.n) + '</b></td><td><b>' + rmS(mm.cur.rm) + '</b></td><td class="g">' + n2(mm.cur.signedN) + '</td><td>' + n2(mm.pend.n) + ' <small>' + rmS(mm.pend.rm) + '</small></td><td class="r">' + n2(mm.cur.cancN) + '</td>') + '</tr>';
+          (tm || !mm ? '<td>–</td><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td>' :
+          '<td>' + n2(mm.prev.n) + '</td><td>' + rmS(mm.prev.rm) + '</td><td><b>' + n2(mm.cur.n) + '</b></td><td><b>' + rmS(mm.cur.rm) + '</b></td><td class="g">' + n2(mm.cur.signedN) + '</td><td>' + n2(mm.pend.n) + ' <small>' + rmS(mm.pend.rm) + '</small></td><td class="r">' + n2(mm.cur.cancN) + '</td>' + (x.weekCases ? '<td class="' + (x.weekCases.wd >= 1 ? 'g' : '') + '">' + x.weekCases.wd + '</td><td class="' + (x.weekCases.we >= 1 ? 'g' : '') + '">' + x.weekCases.we + '</td>' : '<td>–</td><td>–</td>')) + '</tr>';
       };
-      var tot = '<tr class="total grand"><td>' + t('mmTeam') + '</td><td>' + n2(sum(mSales, 'n', 'prev')) + '</td><td>' + rmS(sum(mSales, 'rm', 'prev')) + '</td><td>' + n2(sum(mSales, 'n', 'cur')) + '</td><td>' + rmS(sum(mSales, 'rm', 'cur')) + '</td><td>' + n2(sum(mSales, 'signedN', 'cur')) + '</td><td>' + n2(mSales.reduce(function (s, x) { return s + (x.months ? x.months.pend.n : 0); }, 0)) + ' <small>' + rmS(mSales.reduce(function (s, x) { return s + (x.months ? x.months.pend.rm : 0); }, 0)) + '</small></td><td>' + n2(sum(mSales, 'cancN', 'cur')) + '</td></tr>';
-      out += '<h2>' + t('bmH') + '</h2><div class="card"><div class="swipe"><table class="tbl wide"><thead><tr><th>' + t('mmWho') + '</th><th>' + monName(m0.prevKey) + ' ' + t('mmBook') + '</th><th>' + monName(m0.prevKey) + ' ' + t('mmRM') + '</th><th>' + monName(m0.curKey) + ' ' + t('mmBook') + '</th><th>' + monName(m0.curKey) + ' ' + t('mmRM') + '</th><th class="g">' + t('mmSigned') + '</th><th>' + t('mmPend') + '</th><th class="r">' + t('mmCanc') + '</th></tr></thead><tbody>' +
+      var tot = '<tr class="total grand"><td>' + t('mmTeam') + '</td><td>' + n2(sum(mSales, 'n', 'prev')) + '</td><td>' + rmS(sum(mSales, 'rm', 'prev')) + '</td><td>' + n2(sum(mSales, 'n', 'cur')) + '</td><td>' + rmS(sum(mSales, 'rm', 'cur')) + '</td><td>' + n2(sum(mSales, 'signedN', 'cur')) + '</td><td>' + n2(mSales.reduce(function (s, x) { return s + (x.months ? x.months.pend.n : 0); }, 0)) + ' <small>' + rmS(mSales.reduce(function (s, x) { return s + (x.months ? x.months.pend.rm : 0); }, 0)) + '</small></td><td>' + n2(sum(mSales, 'cancN', 'cur')) + '</td><td>' + mSales.filter(function (x) { return x.weekCases && x.weekCases.wd >= 1; }).length + '/' + mSales.length + '</td><td>' + mSales.filter(function (x) { return x.weekCases && x.weekCases.we >= 1; }).length + '/' + mSales.length + '</td></tr>';
+      out += '<h2>' + t('bmH') + '</h2><div class="card"><div class="swipe"><table class="tbl wide"><thead><tr><th>' + t('mmWho') + '</th><th>' + monName(m0.prevKey) + ' ' + t('mmBook') + '</th><th>' + monName(m0.prevKey) + ' ' + t('mmRM') + '</th><th>' + monName(m0.curKey) + ' ' + t('mmBook') + '</th><th>' + monName(m0.curKey) + ' ' + t('mmRM') + '</th><th class="g">' + t('mmSigned') + '</th><th>' + t('mmPend') + '</th><th class="r">' + t('mmCanc') + '</th><th>' + t('mmWk') + '</th><th>' + t('mmWk2') + '</th></tr></thead><tbody>' +
         mSales.map(mrow).join('') + tot + mTele.map(mrow).join('') +
         '</tbody></table></div><div class="hint">' + t('swipe') + '</div><div class="note">' + t('mmNote', { n: rows.length, e: esc(m0.erpDate || '–'), l: m0.lastCase ? dmy(m0.lastCase) : '–' }) + '</div></div>';
     }

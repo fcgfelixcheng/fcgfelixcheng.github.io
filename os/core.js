@@ -417,6 +417,21 @@ var FCGCore = (function () {
       lastCase: mRows.reduce(function (m, r) { return String(r[1]) > m ? String(r[1]) : m; }, ''), erpDate: mRows.length ? str(mRows[0][6]) : ''
     } : null;
 
+    /* Felix 19 Dec 2026: direction for every agent = 2 cases a week, 1 on weekdays (Mon-Fri) + 1 on the weekend (Sat-Sun).
+       Counted as Booking = cases booked on those days per ERP (Void included, a joint case counts as 1 case for each agent).
+       Default Felix has not confirmed: Booking, not Converted. The numbers are only as fresh as the last ERP read (months.erpDate). */
+    var wkMon = mondayOf(todayISO), wkDays = [0, 1, 2, 3, 4, 5, 6].map(function (i) { return addDays(wkMon, i); });
+    var weekCases = me.erp && role !== 'tm' ? (function () {
+      var o = { monday: wkMon, wd: 0, we: 0, target: 1, wdOver: todayISO >= wkDays[5], weStarted: todayISO >= wkDays[5], weOver: todayISO > wkDays[6], erpDate: mRows.length ? str(mRows[0][6]) : '', has: mRows.length > 0 };
+      mRows.forEach(function (r) {
+        if (str(r[0]) !== me.erp || num(r[3]) <= 0) return;
+        var i = wkDays.indexOf(String(r[1]).slice(0, 10));
+        if (i < 0) return;
+        if (i < 5) o.wd += 1; else o.we += 1;
+      });
+      return o;
+    })() : null;
+
     var fcg = {
       headTarget: FCG.headTarget, groupTarget: FCG.groupTarget, agentTarget: FCG.agentTarget,
       heads: num(gr.heads), salesHeads: num(gr.salesHeads), comm2026: num(gr.comm2026), at100k: num(gr.at100k),
@@ -430,7 +445,7 @@ var FCGCore = (function () {
     var isLeader = (RANK_ORDER[me.rankNow] || 0) >= RANK_ORDER['Pre leader'] || pod.members.length > 0;
 
     return {
-      pod: pod, isLeader: isLeader, ramp: ramp,
+      pod: pod, isLeader: isLeader, ramp: ramp, weekCases: weekCases,
       me: me, fcg: fcg, totals: totals, months: months, today: todayISO, todayReport: todayRep, yesterdayReport: ystRep, streak: streak, act: act, thresholds: th,
       money: money, rank: rank, gdv: gdv, projects: projects, otherSales: otherSales, projectTotal: projects.length ? ptotal : null, doFirst: doFirst, board: board,
       rosterNames: roster.map(function (r) { return str(r['名字']); }).sort(function (p, q) { return p.localeCompare(q, 'en', { sensitivity: 'base', numeric: true }); }), ladderStart: FCG.ladderStart
