@@ -51,6 +51,7 @@
       mSum: '合计', mTap: '点名字看那个人的页面', mFilled: '今天收工 {a} / {b}', mAhead: '超前', mBehind: '落后', mNote: '现金 = ERP 佣金自己的单，进度 = 按 RM100K 今天应该在哪里。GDV 只算项目单。Appt 报 = 他们收工里报的，Appt 名单 = FCG APPT GROUP 名单上的。Telemarketer 没有收入目标。只有你看得到这一页。',
       mGroup: '团队佣金 {c} / RM10M', mHeads: '{n} 人', mPast: '{a} / {b} 过 RM100K', mPendAll: '{n} 个 case pending',
       codeH: 'FCG 准则', codeAttire: '穿着', codeAttireS: 'Attire', codePro: '专业', codeProS: 'Professional', codeChar: '品德', codeCharS: 'Character',
+      bdTitle: '公告栏', bdHol: '公共假期', bdBd: '生日', bdToday: '今天', bdEst: '以官方公布为准', bdBdNote: '只有你（管理员）看得到生日',
       wkH: '本周两单', wkWd: '平日（周一到周五）', wkWe: '周末（周六、周日）', wkOk: '✓ 有了', wkNo: '没有', wkWait: '还没有', wkWeWait: '周末还没到', wkNote: '方向：每个 agent 每周两单，平日 1 单、周末 1 单。按 ERP 的下单日期算 Booking，取消（Void）的也算，联名的单每人算 1 单。数据是 ERP {e} 读的，之后下的单要等下次读取才会出现。', mmWk: '本周 平日', mmWk2: '本周 周末',
       onList: '名单 {n}', monH: '订单 · 上月 vs 本月', monLast: '上月 · {m}', monCur: '本月 · {m}（到 {d}）', monSub: '本月转 Converted {s} · 取消 {c}', monPend: 'Pending · 全部还没转的单', monPendSub: '{c} 张单（所有月份）', monNone: 'ERP 暂时没有这个月的单',
       monNote: 'Booking = 这个月下的单，含取消（Void）的，联名按分成算。「本月转」是这个月转成 Converted 的，不管哪个月下的单（日期来自 ERP 单自己的记录）。Pending = 现在还没转的所有单。来自 ERP 单表（{e} 读的，最新一张单 {l}）。租、二手也在 ERP 单表里的话不会算进来，只算项目单。',
@@ -134,6 +135,7 @@
       mSum: 'Total', mTap: 'Tap a name to open that person\'s page', mFilled: 'Wrapped up today {a} of {b}', mAhead: 'ahead', mBehind: 'behind', mNote: 'Cash = own cases in ERP commission; pace = where each should be today at RM100K. GDV counts project sales only. Appt rep. = what they report in Wrap Up, Appt list = what the FCG APPT GROUP list shows. Telemarketers have no income target. Only you can see this page.',
       mGroup: 'Group commission {c} of RM10M', mHeads: '{n} heads', mPast: '{a} of {b} past RM100K', mPendAll: '{n} cases pending',
       codeH: 'FCG code', codeAttire: 'Attire', codeAttireS: '穿着', codePro: 'Professional', codeProS: '专业', codeChar: 'Character', codeCharS: '品德',
+      bdTitle: 'Notice board', bdHol: 'Public holiday', bdBd: 'Birthday', bdToday: 'today', bdEst: 'date to be confirmed by the government', bdBdNote: 'Only you (admin) can see birthdays',
       wkH: 'Two cases a week', wkWd: 'Weekdays (Mon to Fri)', wkWe: 'Weekend (Sat, Sun)', wkOk: '✓ done', wkNo: 'none', wkWait: 'not yet', wkWeWait: 'weekend not here yet', wkNote: 'Direction: every agent, two cases a week, 1 on weekdays and 1 on the weekend. Counted as Booking by the ERP booking date, cancelled (Void) ones included, a joint case counts as 1 for each agent. Data read from ERP {e}; cases booked after that show up on the next read.', mmWk: 'This week weekdays', mmWk2: 'This week weekend',
       onList: 'On list {n}', monH: 'Booking · last month vs this month', monLast: 'Last month · {m}', monCur: 'This month · {m} (to {d})', monSub: 'converted this month {s} · cancelled {c}', monPend: 'Pending · every case not converted yet', monPendSub: '{c} cases (all months)', monNone: 'No cases in ERP for this month yet',
       monNote: 'Booking = cases booked in the month, cancelled (Void) ones included, joint cases split by share. Converted = cases converted this month, whatever month they were booked (date from the case log in ERP). Pending = every case not converted yet. From the ERP sales list (read {e}, newest case {l}). Project cases only.',
@@ -373,9 +375,29 @@
   function monName(key) { var m = +key.slice(5, 7); return S.lang === 'en' ? MON[m - 1] : m + '月'; }
   function monSub(o) { return t('monSub', { s: n2(o.signedN), c: n2(o.cancN) }); }
   function tile(k, v, sub, cls) { return '<div class="tile"><div class="k">' + k + '</div><div class="v ' + (cls || '') + '">' + v + '</div>' + (sub ? '<div class="s">' + sub + '</div>' : '') + '</div>'; }
+  /* notice board: only the items of THIS week; nothing to show = no card at all */
+  function boardHtml(d) {
+    var items = [], dow = FCGCore.isoOf ? new Date(d.today + 'T00:00:00').getDay() : 1, mon = FCGCore.addDays(d.today, -((dow + 6) % 7)), wk = [], i;
+    for (i = 0; i < 7; i++) wk.push(FCGCore.addDays(mon, i));
+    var seen = {};
+    (window.FCG_HOLIDAYS || []).forEach(function (h) {
+      if (wk.indexOf(h.d) < 0) return;
+      var g = seen[h.zh]; if (!g) { g = seen[h.zh] = { tag: t('bdHol'), name: S.lang === 'en' ? h.en : h.zh, days: [], est: !!h.est, hol: true }; items.push(g); }
+      g.days.push(h.d);
+    });
+    if (d.viewer.admin) (d.birthdays || []).forEach(function (b) {
+      items.push({ tag: t('bdBd'), name: esc(b.name), days: [b.date], today: b.today, bd: true });
+    });
+    if (!items.length) return '';
+    return '<div class="card board"><div class="k gold">' + t('bdTitle') + '</div>' + items.map(function (it) {
+      var when = it.days.map(niceDate).join(' / ');
+      return '<div class="bi' + (it.today ? ' now' : '') + '"><span class="pill ' + (it.bd ? 'bd' : 'hol') + '">' + it.tag + '</span><div><b>' + it.name + '</b>' +
+        (it.today ? ' <em>' + t('bdToday') + '</em>' : '') + '<div class="sub">' + when + (it.est ? ' · ' + t('bdEst') : '') + '</div></div></div>';
+    }).join('') + '</div>';
+  }
   function vToday(d) {
     var me = d.me, a = d.act, tr = d.todayReport, tm = me.role === 'tm', noLive = tm && me.name !== 'Pavi';
-    var out = '<div class="card"><div class="hello">' + greet() + (S.lang === 'zh' ? '，' : ', ') + esc(me.name) + '</div><div class="sub">' +
+    var out = boardHtml(d) + '<div class="card"><div class="hello">' + greet() + (S.lang === 'zh' ? '，' : ', ') + esc(me.name) + '</div><div class="sub">' +
       '<span class="pill">' + esc(me.rankNow) + '</span> ' + (me.upline ? t('upline', { n: esc(me.upline) }) : t('groupHead')) + ' · ' + niceDate(d.today) +
       (d.streak ? ' · ' + t('streak', { n: d.streak }) : '') + '</div></div>';
 

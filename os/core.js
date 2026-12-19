@@ -292,6 +292,16 @@ var FCGCore = (function () {
     };
   }
 
+  /* birthdays falling in this Mon-Sun week. The API only fills col 生日 (MM-DD) for admin, so everyone else gets []. */
+  function birthdaysWeek(roster, todayISO) {
+    var dow = parseISO(todayISO).getDay(), mon = addDays(todayISO, -((dow + 6) % 7)), out = [];
+    roster.forEach(function (r) {
+      var b = str(r['生日']); if (!/^\d{2}-\d{2}$/.test(b)) return;
+      for (var i = 0; i < 7; i++) { var day = addDays(mon, i); if (day.slice(5) === b) { out.push({ name: str(r['名字']), date: day, today: day === todayISO }); break; } }
+    });
+    return out.sort(function (p, q) { return p.date < q.date ? -1 : p.date > q.date ? 1 : 0; });
+  }
+
   function build(tabs, name, todayISO) {
     var roster = table(tabs.roster);
     var meRow = roster.filter(function (r) { return str(r['名字']) === name; })[0];
@@ -445,7 +455,7 @@ var FCGCore = (function () {
     var isLeader = (RANK_ORDER[me.rankNow] || 0) >= RANK_ORDER['Pre leader'] || pod.members.length > 0;
 
     return {
-      pod: pod, isLeader: isLeader, ramp: ramp, weekCases: weekCases,
+      pod: pod, isLeader: isLeader, ramp: ramp, weekCases: weekCases, birthdays: birthdaysWeek(roster, todayISO),
       me: me, fcg: fcg, totals: totals, months: months, today: todayISO, todayReport: todayRep, yesterdayReport: ystRep, streak: streak, act: act, thresholds: th,
       money: money, rank: rank, gdv: gdv, projects: projects, otherSales: otherSales, projectTotal: projects.length ? ptotal : null, doFirst: doFirst, board: board,
       rosterNames: roster.map(function (r) { return str(r['名字']); }).sort(function (p, q) { return p.localeCompare(q, 'en', { sensitivity: 'base', numeric: true }); }), ladderStart: FCG.ladderStart

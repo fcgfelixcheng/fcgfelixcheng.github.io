@@ -324,3 +324,15 @@ nav .tabind{position:absolute;top:-1px;left:0;height:3px;border-radius:0 0 3px 3
 @keyframes swFade{0%{opacity:0}12%{opacity:1}80%{opacity:1}100%{opacity:0}}
 nav button:not(:disabled):active i{transform:scale(1.35)}
 @media (prefers-reduced-motion:reduce){nav .tabind{transition:none}#sweep.go{animation:none}#sweep::after{animation:none!important}}
+
+/* notice board */
+.board{border-color:rgba(var(--gold-rgb,212,160,48),.45);background:linear-gradient(135deg,rgba(var(--gold-rgb,212,160,48),.10),var(--card) 55%)}
+.board .bi{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-top:1px solid var(--line)}
+.board .k+.bi{border-top:0;margin-top:4px}
+.board .pill.hol{background:rgba(var(--gold-rgb,212,160,48),.16);color:var(--gold)}
+.board .pill.bd{background:rgba(120,200,255,.14);color:#8cc8ff}
+html[data-theme=ivory] .board .pill.bd,html[data-theme=ios] .board .pill.bd{color:#2a6fb0}
+.board .bi b{font-weight:700}.board .bi em{font-style:normal;font-size:11px;font-weight:800;color:var(--ink);background:var(--gold);border-radius:8px;padding:1px 7px;margin-left:4px}
+.board .bi.now{animation:bdPulse 1.8s ease-in-out infinite}
+@keyframes bdPulse{50%{background:rgba(var(--gold-rgb,212,160,48),.10)}}
+@media (prefers-reduced-motion:reduce){.board .bi.now{animation:none}}
