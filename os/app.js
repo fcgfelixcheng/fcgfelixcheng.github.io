@@ -98,7 +98,7 @@
       loading: 'Loading…', tagline: 'Your numbers, your daily report, your rank.<br>The system keeps the record. Action is what counts.', iam: 'I am', pickName: 'Pick your name',
       pin: 'PIN (4 digits, from Felix)', enter: 'Enter', needPin: 'Pick a name and type the 4-digit PIN', iosTip: 'iPhone: Safari → Share → Add to Home Screen · Android: Chrome ⋮ → Install app · Computer: Chrome / Edge install icon in the address bar, or just use the web page',
       cantConnect: 'Cannot reach the system: ', retry: 'Retry', logout: 'Log out {n}?', viewAs: 'View as', admin: 'Admin',
-      tabs: { today: 'My numbers', report: 'Wrap Up', pod: 'My team', team: 'Team', master: 'Master' }, repTitle: 'Wrap Up', repHead: 'What happened today', sendShort: 'One report a day, you can change it any time today',
+      tabs: { today: 'My numbers', report: 'Wrap Up', pod: 'My team', team: 'Whole team', master: 'Master' }, repTitle: 'Wrap Up', repHead: 'What happened today', sendShort: 'One report a day, you can change it any time today',
       greet: ['Morning', 'Afternoon', 'Evening'], groupHead: 'FCG group head', upline: 'under {n}', streak: '<b class="gold">{n}</b>-day wrap-up streak',
       ctaDoneT: 'Wrapped up for today ✓', ctaDoneS: 'sent {t} · you can edit it today', ctaEdit: 'Edit', ctaT: 'Not wrapped up yet today', ctaS: '15 fields, 1 minute, log today\'s numbers and you are done', ctaGo: 'Wrap up',
       first: 'Do this first', firstConvert: 'Convert what is booked. {n} cases pending in {p}. Each signed SPA there moves your rank bar and the line\'s prime bar.', firstBook: 'Nothing is pending in ERP, so this week is about new viewings.',
