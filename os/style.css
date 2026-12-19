@@ -231,15 +231,14 @@ html.fi-lock,html.fi-lock body{overflow:hidden}
 .fi-logo{width:100%;aspect-ratio:640/301;
   -webkit-mask:url(fcg-logo.png) center/contain no-repeat;mask:url(fcg-logo.png) center/contain no-repeat;
   background:linear-gradient(105deg,#4d3714 0%,#a97a2a 16%,#f3dc9c 30%,#fffaf0 38%,#E4BC63 48%,#8F6A1E 64%,#E4BC63 80%,#fff3cf 92%,#c9993f 100%);
-  background-image:linear-gradient(105deg,color-mix(in srgb,var(--gold) 38%,#000) 0%,color-mix(in srgb,var(--gold) 82%,#000) 16%,color-mix(in srgb,var(--gold2) 62%,#fff) 30%,color-mix(in srgb,var(--gold2) 10%,#fff) 38%,color-mix(in srgb,var(--gold) 55%,var(--gold2)) 48%,color-mix(in srgb,var(--gold) 66%,#000) 64%,color-mix(in srgb,var(--gold) 55%,var(--gold2)) 80%,color-mix(in srgb,var(--gold2) 25%,#fff) 92%,var(--gold) 100%);
-  background-size:320% 100%;background-position:100% 0;filter:drop-shadow(0 0 18px rgba(var(--gold-rgb),.25));
+  background-size:320% 100%;background-position:100% 0;filter:drop-shadow(0 0 18px rgba(228,188,99,.25));
   animation:fiIn 2.1s cubic-bezier(.16,1,.3,1) both,fiShine 3.4s cubic-bezier(.45,0,.2,1) .25s both}
 .fi-refl{position:absolute;left:0;top:100%;margin-top:-6%;opacity:.42;transform:scaleY(-1);filter:blur(1.2px);
   -webkit-mask:url(fcg-logo.png) center/contain no-repeat,linear-gradient(to top,#000 0%,transparent 32%);-webkit-mask-composite:source-in;
   mask:url(fcg-logo.png) center/contain no-repeat,linear-gradient(to top,#000 0%,transparent 32%);mask-composite:intersect;
   animation:fiInR 2.1s cubic-bezier(.16,1,.3,1) both,fiShine 3.4s cubic-bezier(.45,0,.2,1) .25s both}
 @keyframes fiIn{0%{opacity:0;transform:perspective(900px) translateX(14%) rotateY(-42deg) rotateX(14deg) scale(1.4);filter:blur(16px)}
-  55%{opacity:1;filter:blur(0) drop-shadow(0 0 18px rgba(var(--gold-rgb),.25))}100%{opacity:1;transform:none;filter:drop-shadow(0 0 18px rgba(var(--gold-rgb),.25))}}
+  55%{opacity:1;filter:blur(0) drop-shadow(0 0 18px rgba(228,188,99,.25))}100%{opacity:1;transform:none;filter:drop-shadow(0 0 18px rgba(228,188,99,.25))}}
 @keyframes fiInR{0%{opacity:0;transform:scaleY(-1) perspective(900px) translateX(14%) rotateY(-42deg) scale(1.4)}100%{opacity:.42;transform:scaleY(-1)}}
 @keyframes fiShine{to{background-position:0 0}}
 .fi-flare{position:absolute;left:58%;top:36%;width:150%;aspect-ratio:1;translate:-50% -50%;pointer-events:none;opacity:0;
@@ -261,7 +260,6 @@ html.fi-lock,html.fi-lock body{overflow:hidden}
 .fi-skip{position:absolute;bottom:max(6vh,28px);left:50%;translate:-50% 0;background:none;border:0;color:rgba(244,242,238,.7);font:500 13px/1 inherit;letter-spacing:.06em;animation:fiTag 1s ease .6s both}
 /* default gold theme keeps the original hand-tuned intro colours exactly */
 html[data-theme=gold] #fcgIntro{background:radial-gradient(120% 70% at 50% -5%,#4a2a17 0%,#1b110b 40%,#070605 72%)}
-html[data-theme=gold] .fi-logo{background-image:linear-gradient(105deg,#4d3714 0%,#a97a2a 16%,#f3dc9c 30%,#fffaf0 38%,#E4BC63 48%,#8F6A1E 64%,#E4BC63 80%,#fff3cf 92%,#c9993f 100%)}
 html[data-theme=gold] .fi-tag b{color:#E4BC63}
 html[data-theme=gold] .fi-streaks i{background:linear-gradient(90deg,transparent,rgba(236,170,104,var(--a,.45)),transparent)}
 html[data-theme=gold] .fi-dust i{background:#F3D48F;box-shadow:0 0 8px 2px rgba(243,212,143,.6)}
