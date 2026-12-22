@@ -65,6 +65,33 @@ var FCGCore = (function () {
     return out;
   }
 
+  /* 2.19: one line per turn up not in the viewing list, '买了｜reason' or '没买｜reason' (col S) */
+  function parseWhy(v) {
+    return str(v).split('\n').map(function (l) { var i = l.indexOf('｜'); return i < 0 ? null : { b: l.slice(0, i) === '买了', t: l.slice(i + 1) }; }).filter(Boolean);
+  }
+  /* every bought / not-bought reason of the last `days` days, newest first (总览) */
+  function whyList(tabs, todayISO, days) {
+    var from = addDays(todayISO, -(days || 14)), out = [];
+    viewingsOf(tabs.viewings).forEach(function (v) {
+      if (v.reason && (v.result === 'came' || v.result === 'booked') && v.date >= from) out.push({ date: v.date, name: v.by, proj: v.proj, bought: v.result === 'booked', text: v.reason });
+    });
+    dedupe(reportsOf(tabs.reports)).forEach(function (r) {
+      if (r.date >= from) r.why.forEach(function (w) { out.push({ date: r.date, name: r.name, proj: '', bought: w.b, text: w.t }); });
+    });
+    return out.sort(function (a, b) { return b.date.localeCompare(a.date) || a.name.localeCompare(b.name); });
+  }
+  /* LAPS per person from the 日报: L New Lead, A appointments, P presentations (turn ups), S sales (Booking 成交). period = today | week | month | year */
+  function laps(tabs, todayISO, period) {
+    var from = period === 'today' ? todayISO : period === 'week' ? mondayOf(todayISO) : period === 'month' ? todayISO.slice(0, 8) + '01' : todayISO.slice(0, 4) + '-01-01';
+    var by = {}, total = { l: 0, a: 0, p: 0, s: 0 }, rows = table(tabs.roster).map(function (r) { return (by[str(r['名字'])] = { name: str(r['名字']), l: 0, a: 0, p: 0, s: 0 }); }).filter(function (x) { return x.name; });
+    dedupe(reportsOf(tabs.reports)).forEach(function (r) {
+      var x = by[r.name]; if (!x || r.date < from || r.date > todayISO) return;
+      x.l += r.contacts; x.a += r.appts; x.p += r.turnups; x.s += r.bookClose;
+      total.l += r.contacts; total.a += r.appts; total.p += r.turnups; total.s += r.bookClose;
+    });
+    rows.sort(function (a, b) { return b.s - a.s || b.p - a.p || b.a - a.a || b.l - a.l || a.name.localeCompare(b.name); });
+    return { from: from, rows: rows, total: total };
+  }
   /* 'Form responses 1' column order: A ts, B name, C date, D-J the 7 numbers, K 招募, L 广告花费, M 广告线索, N 卡点, O WaFCG */
   function reportsOf(rows) {
     return (rows || []).filter(function (r) { return r && str(r[1]) && str(r[2]); }).map(function (r) {
@@ -73,7 +100,7 @@ var FCGCore = (function () {
         ts: str(r[0]), name: ALIAS[n] || n, date: str(r[2]).slice(0, 10),
         contacts: num(r[3]), appts: num(r[4]), turnups: num(r[5]), bookIn: num(r[6]), bookClose: num(r[7]), spa: num(r[8]),
         live: num(r[9]), recruit: num(r[10]), adSpend: num(r[11]), adLeads: num(r[12]), block: str(r[13]) === '[OFF]' ? '' : str(r[13]), wafcg: str(r[14]) === '是',
-        liveLeads: num(r[15]), off: str(r[13]) === '[OFF]'
+        liveLeads: num(r[15]), off: str(r[13]) === '[OFF]', why: parseWhy(r[18])
       };
     });
   }
@@ -98,13 +125,13 @@ var FCGCore = (function () {
   /* ---- self-set goals, tab 'FCG OS 目标' (19 Dec 2026, Felix: the agent decides the target and the off days, the app records
      「自己定的 vs 做到的」): A 名字, B 周一 (ISO), C 约见/周, D 到场/周, E LIVE h/周, F 休息日 (ISO dates, comma), G 年目标 RM (self + admin only), H 更新时间 ---- */
   /* 'FCG OS 约见记录' (2.18, 22 Dec 2026): viewings the person records in the app. No customer names.
-     A id, B 看房日期, C 时间, D 项目, E 约的人, F 联名 (comma list), G 结果 ('' | came | noshow | resched | booked), H 建立日期, I 更新时间 */
+     A id, B 看房日期, C 时间, D 项目, E 约的人, F 联名 (comma list), G 结果 ('' | came | noshow | resched | booked), H 建立日期, I 更新时间, J 原因 (why bought / not, 2.19) */
   var RESULTS = ['came', 'noshow', 'resched', 'booked'];
   function viewingsOf(rows) {
     return (rows || []).filter(function (r) { return r && str(r[0]) && str(r[1]); }).map(function (r) {
       var by = str(r[4]), w = str(r[5]).split(/[,，|]/).map(function (x) { return x.trim(); }).filter(String).map(function (n) { return ALIAS[n] || n; });
       return { id: str(r[0]), date: str(r[1]).slice(0, 10), time: str(r[2]), proj: str(r[3]).toUpperCase(), by: ALIAS[by] || by, with: w,
-        result: RESULTS.indexOf(str(r[6])) >= 0 ? str(r[6]) : '', made: str(r[7]).slice(0, 10) || str(r[1]).slice(0, 10), ts: str(r[8]) };
+        result: RESULTS.indexOf(str(r[6])) >= 0 ? str(r[6]) : '', made: str(r[7]).slice(0, 10) || str(r[1]).slice(0, 10), ts: str(r[8]), reason: str(r[9]) };
     });
   }
   /* one person's view of the viewings: what today's wrap-up can be prefilled with, what still needs an answer, what is coming */
@@ -185,7 +212,7 @@ var FCGCore = (function () {
       var k = addDays(mon, i), dr = mine.filter(function (r) { return r.date === k; }), planned = !dr.length && !!pOff[k];
       if (planned && k <= todayISO) plannedDays++;
       days.push({ date: k, future: k > todayISO, isToday: k === todayISO, filled: dr.length > 0 || planned, off: planned || (dr.length > 0 && dr.every(function (r) { return r.off; })), planned: planned,
-        booking: sum(dr, 'bookIn'), appt: sum(dr, 'appts'), turnup: sum(dr, 'turnups'), live: r1(sum(dr, 'live')), liveLeads: sum(dr, 'liveLeads') });
+        booking: sum(dr, 'bookClose'), appt: sum(dr, 'appts'), turnup: sum(dr, 'turnups'), live: r1(sum(dr, 'live')), liveLeads: sum(dr, 'liveLeads') });
     }
     var live = r1(sum(wk, 'live'));
     var dow = Math.round((parseISO(todayISO) - parseISO(mon)) / 864e5) + 1;
@@ -194,12 +221,12 @@ var FCGCore = (function () {
     var todayPlanned = !td.length && !!pOff[todayISO];
     return {
       mon: mon, sun: sun, dow: dow,
-      today: { filled: td.length > 0 || todayPlanned, off: todayPlanned || (td.length > 0 && td.every(function (r) { return r.off; })), planned: todayPlanned, booking: sum(td, 'bookIn'), appt: sum(td, 'appts'), turnup: sum(td, 'turnups'), live: r1(sum(td, 'live')),
+      today: { filled: td.length > 0 || todayPlanned, off: todayPlanned || (td.length > 0 && td.every(function (r) { return r.off; })), planned: todayPlanned, booking: sum(td, 'bookClose'), appt: sum(td, 'appts'), turnup: sum(td, 'turnups'), live: r1(sum(td, 'live')),
         close: sum(td, 'bookClose'), spa: sum(td, 'spa'), contacts: sum(td, 'contacts'), leads: sum(td, 'adLeads'), liveLeads: sum(td, 'liveLeads') },
-      week: { days: Object.keys(filledDays).length + plannedDays, offDays: days.filter(function (x) { return !x.future && x.off; }).length, booking: sum(wk, 'bookIn'), appt: sum(wk, 'appts'), turnup: sum(wk, 'turnups'), live: live,
+      week: { days: Object.keys(filledDays).length + plannedDays, offDays: days.filter(function (x) { return !x.future && x.off; }).length, booking: sum(wk, 'bookClose'), appt: sum(wk, 'appts'), turnup: sum(wk, 'turnups'), live: live,
         close: sum(wk, 'bookClose'), spa: sum(wk, 'spa'), leads: sum(wk, 'adLeads'), liveLeads: sum(wk, 'liveLeads'), contacts: sum(wk, 'contacts'),
         liveLight: light(live, th.live), turnupLight: light(sum(wk, 'turnups'), th.turnup) },
-      avg4: { days: r1(Object.keys(p4days).length / 4), booking: r1(sum(p4, 'bookIn') / 4), appt: r1(sum(p4, 'appts') / 4),
+      avg4: { days: r1(Object.keys(p4days).length / 4), booking: r1(sum(p4, 'bookClose') / 4), appt: r1(sum(p4, 'appts') / 4),
         turnup: r1(sum(p4, 'turnups') / 4), live: r1(sum(p4, 'live') / 4), leads: r1(sum(p4, 'adLeads') / 4), liveLeads: r1(sum(p4, 'liveLeads') / 4) },
       days: days, submitted: mine.length
     };
@@ -213,7 +240,7 @@ var FCGCore = (function () {
     if (start < jan1) start = jan1;
     return FCG.agentTarget * Math.min(1, Math.max(0, daysBetween(start, todayISO)) / 365);
   }
-  var MS_FIELD = { appt: 'appts', turnup: 'turnups', booking: 'bookIn', spa: 'spa' };
+  var MS_FIELD = { appt: 'appts', turnup: 'turnups', booking: 'bookClose', spa: 'spa' };
   function rampOf(name, join, reps, todayISO, role) {
     if (!join) return null;
     var tenure = daysBetween(join, todayISO); if (tenure < 0) return null;
@@ -615,6 +642,7 @@ var FCGCore = (function () {
     return {
       pod: pod, isLeader: isLeader, ramp: ramp, weekCases: weekCases, birthdays: birthdaysWeek(roster, todayISO), notices: noticesOf(tabs.notices, todayISO),
       myFlags: myFlags, goals: goalsMe, playbook: playbook, flagDelay: FCG.flagDelay,
+      whyOn: tabs.why === true,   /* the API stores reasons (Apps Script v7+) */
       viewings: { enabled: tabs.viewings !== undefined, today: vToday, yesterday: vYst, projChips: viewingsFor(allV, name, todayISO, todayISO, tabs.appts, roster, projects).projChips, peopleChips: vToday.peopleChips },
       me: me, fcg: fcg, totals: totals, months: months, today: todayISO, todayReport: todayRep, yesterdayReport: ystRep, streak: streak, act: act, thresholds: th,
       money: money, rank: rank, gdv: gdv, projects: projects, otherSales: otherSales, projectTotal: projects.length ? ptotal : null, doFirst: doFirst, board: board,
@@ -622,6 +650,6 @@ var FCGCore = (function () {
     };
   }
 
-  return { build: build, company: companyOf, isoOf: isoOf, addDays: addDays, mondayOf: mondayOf, FCG: FCG };
+  return { build: build, laps: laps, whyList: whyList, company: companyOf, isoOf: isoOf, addDays: addDays, mondayOf: mondayOf, FCG: FCG };
 })();
 if (typeof module !== 'undefined') module.exports = FCGCore;

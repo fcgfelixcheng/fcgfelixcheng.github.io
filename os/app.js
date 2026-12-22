@@ -5,7 +5,7 @@
 (function () {
   var CFG = window.FCG_CONFIG || {};
   var API = CFG.API_URL || '/api';
-  var S = { auth: null, raw: null, data: null, as: null, tab: 'report', reportDay: 'today', form: null, goal: null, lang: 'zh', vw: null, pre: null, formAuto: false };
+  var S = { auth: null, raw: null, data: null, as: null, tab: 'report', reportDay: 'today', form: null, goal: null, lang: 'zh', vw: null, pre: null, formAuto: false, ask: {}, laps: 'week' };
   var $view = document.getElementById('view');
   try { S.lang = localStorage.getItem('fcgos.lang') === 'en' ? 'en' : 'zh'; } catch (e) {}
 
@@ -51,7 +51,7 @@
       vwOther: '其他…', vwOtherPh: '打项目名字', vwSave: '加进去', vwCancel: '取消', vwAddNote: '不记客户名字和电话。只记几点、哪里、跟谁，够算约见和到场。',
       vwAdded: '加了', vwDel: '删掉这一行？', vwNeed: '几点和哪个项目要选', vwNoApi: '约见记录要等 Felix 更新一次 API（Apps Script v6）。在那之前约见照旧自己填数字。',
       vwToday: '今天', vwTmr: '明天', dowS: ['日', '一', '二', '三', '四', '五', '六'], dowP: '周',
-      preFrom: { appts: '= 上面加的 {n} 行', turnups: '= 答「来了」「订了」{n} 个', bookClose: '= 答「订了」{n} 个' }, preEdited: '你改的 · App 算 {n}', sendOk: '对，收工', preNote: '金色 = App 从你记的约见算出来的，改了算你的。全部存在 Google Sheet，不经过任何人的电脑。',
+      preFrom: { appts: '= 上面加的 {n} 行', turnups: '= 答「来了」「订了」{n} 个', bookClose: '= 答「订了」{n} 个' }, preEdited: '你改的 · App 算 {n}', whyH: '到场原因 · 每个都要写', whyNote: '来了的每一个客户：买了还是没买，为什么。不用写客户名字和电话。', whyN: '第 {n} 个到场', whyB: '买了', whyNo: '没买', whyPhB: '为什么买？例如：月供比租便宜', whyPhNo: '为什么没买？例如：贷款过不了、太远、要问家人', whySave: '保存原因', whyNeed: '到场的每一个都要写：买 / 不买 + 原因', whyListH: '到场原因 · 最近 14 天', lapsH: 'LAPS', lapsP: { today: '今天', week: '本周', month: '本月', year: '今年' }, lapsK: ['Lead', '约见', '到场', '成交'], lapsWho: '谁', lapsSum: '总数', lapsNote: 'L = New Lead · A = 约见 · P = 到场 (Presentation) · S = Booking 成交。从收工数字加起来（{d} 起），没交收工的不算。', whyNone: '还没有', sendOk: '对，收工', preNote: '金色 = App 从你记的约见算出来的，改了算你的。全部存在 Google Sheet，不经过任何人的电脑。',
       sentStreak: '收工！连续 {n} 天 🔥', sent: '收工！已进看板', failed: '没交到：',
       teamH: '本周行动榜 · 只比行动，不比收入', tWho: '谁', noneYet: '本周还没有人收工报数。做第一个。',
       teamNote: '绿点 = 今天交了。灯：Turn up 每周 {a} 绿 / {b} 黄；LIVE 每周 {c} h 绿 / {d} h 黄。这里没有任何人的收入。',
@@ -157,7 +157,7 @@
       vwOther: 'Other…', vwOtherPh: 'type the project name', vwSave: 'Add it', vwCancel: 'Cancel', vwAddNote: 'No customer name or phone. Only time, place and who, enough to count appointments and turn ups.',
       vwAdded: 'Added', vwDel: 'Remove this line?', vwNeed: 'Pick a time and a project', vwNoApi: 'Viewing records need Felix to update the API once (Apps Script v6). Until then type the appointment number as before.',
       vwToday: 'Today', vwTmr: 'Tomorrow', dowS: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], dowP: '',
-      preFrom: { appts: '= the {n} lines above', turnups: '= {n} answered Came / Booked', bookClose: '= {n} answered Booked' }, preEdited: 'yours · app counted {n}', sendOk: 'Yes, wrap up', preNote: 'Gold = the app counted it from the viewings you recorded; change it and it is yours. Everything lives in the Google Sheet, on nobody\'s computer.',
+      preFrom: { appts: '= the {n} lines above', turnups: '= {n} answered Came / Booked', bookClose: '= {n} answered Booked' }, preEdited: 'yours · app counted {n}', whyH: 'Turn-up reasons · one for each', whyNote: 'For every client who came: bought or not, and why. No client name or phone.', whyN: 'Turn up {n}', whyB: 'Bought', whyNo: 'Did not buy', whyPhB: 'Why did they buy? e.g. instalment cheaper than rent', whyPhNo: 'Why not? e.g. loan fails, too far, asking family', whySave: 'Save reason', whyNeed: 'Every turn up needs bought / not bought and the reason', whyListH: 'Turn-up reasons · last 14 days', lapsH: 'LAPS', lapsP: { today: 'Today', week: 'This week', month: 'This month', year: 'This year' }, lapsK: ['Leads', 'Appts', 'Turn ups', 'Sales'], lapsWho: 'Who', lapsSum: 'Total', lapsNote: 'L = new leads · A = appointments · P = presentations (turn ups) · S = bookings closed. Added up from Wrap Up (since {d}); days not wrapped up are not counted.', whyNone: 'None yet', sendOk: 'Yes, wrap up', preNote: 'Gold = the app counted it from the viewings you recorded; change it and it is yours. Everything lives in the Google Sheet, on nobody\'s computer.',
       sentStreak: 'Wrapped up! {n}-day streak 🔥', sent: 'Wrapped up! It is on the board', failed: 'Not sent: ',
       teamH: 'This week\'s action board · action only, not income', tWho: 'Who', noneYet: 'Nobody has wrapped up this week. Be the first.',
       teamNote: 'Green dot = filed today. Lights: Turn up {a}/week green, {b} amber; LIVE {c} h/week green, {d} h amber. No income is shown here.',
@@ -466,6 +466,7 @@
       '<span class="pill">' + esc(me.rankNow) + '</span> ' + (me.upline ? t('upline', { n: esc(me.upline) }) : t('groupHead')) + ' · ' + niceDate(d.today) +
       (d.streak ? ' · ' + t('streak', { n: d.streak }) : '') + '</div></div>';
     out += headsUpHtml(d);
+    out += lapsCard(me.name);
 
     var fc = d.fcg;
     out += '<div class="card fcg"><div class="k gold">' + t('fcgH') + '</div>' +
@@ -636,7 +637,11 @@
     }).join('') : '<div class="note">' + t('gNoHist') + '</div>') + '</div>';
     return out;
   }
+  function bind_laps() {
+    Array.prototype.forEach.call(document.querySelectorAll('[data-laps]'), function (b) { b.onclick = function () { S.laps = b.dataset.laps; rerender(); }; });
+  }
   function bind_today() {
+    bind_laps();
     Array.prototype.forEach.call(document.querySelectorAll('[data-go]'), function (b) { b.onclick = function () { go(b.dataset.go); }; });
     Array.prototype.forEach.call(document.querySelectorAll('[data-gk]'), function (b) {
       b.onclick = function () { var k = b.dataset.gk, v = Math.max(0, Math.round((S.goal[k] + parseFloat(b.dataset.d)) * 10) / 10); S.goal[k] = v; document.getElementById('g_' + k).textContent = v; };
@@ -660,7 +665,7 @@
   var STEP2 = [['recruit', 1]];
   var STEP3 = [];
   function blankForm(date) {
-    var f = { date: date, wafcg: null, adSpend: 0, block: '' };
+    var f = { date: date, wafcg: null, adSpend: 0, block: '', why: [] };
     STEP1.concat(STEP2, STEP3).forEach(function (x) { f[x[0]] = 0; });
     HIDDEN.forEach(function (k) { f[k] = 0; });
     return f;
@@ -697,8 +702,8 @@
           var old = v.date !== date;
           return (old && (i === 0 || ask[i - 1].date === date) ? '<div class="sub" style="margin-top:8px">' + t('vwOpenOld') + '</div>' : '') +
             '<div class="ap"><div class="t">' + (old ? '<span class="m">' + dmy(v.date) + ' · </span>' : '') + vwLine(v, me) + '</div><div class="row4">' +
-            ['came', 'noshow', 'resched', 'booked'].map(function (r) { return '<button type="button" data-vr="' + esc(v.id) + '|' + r + '" class="' + (v.result === r ? 'on ' + r : '') + '">' + t('vwR')[r] + '</button>'; }).join('') + '</div>' +
-            (v.result === 'noshow' ? '<div class="st muted">' + t('vwNoshow') + '</div>' : '') + '</div>';
+            ['came', 'noshow', 'resched', 'booked'].map(function (r) { return '<button type="button" data-vr="' + esc(v.id) + '|' + r + '" class="' + ((S.ask[v.id] ? S.ask[v.id].r : v.result) === r ? 'on ' + r : '') + '">' + t('vwR')[r] + '</button>'; }).join('') + '</div>' +
+            (v.result === 'noshow' ? '<div class="st muted">' + t('vwNoshow') + '</div>' : '') + reasonBox(d, v) + '</div>';
         }).join('') + '<div class="note">' + t('vwOnDayNote') + '</div></div>';
     }
     out += '<h2>' + (isToday ? t('vwMadeTodayH') : t('vwMadeYstH')) + '</h2><div class="card">';
@@ -710,6 +715,32 @@
     if (V.listExtra) out += '<div class="ovl">' + t('vwExtra', { n: V.listExtra }) + '</div>';
     return out + '</div>';
   }
+  /* 2.19: a viewing answered Came / Booked is saved together with its reason */
+  function reasonBox(d, v) {
+    if (!d.whyOn) return '';
+    var a = S.ask[v.id], res = a ? a.r : v.result;
+    if (res !== 'came' && res !== 'booked') return '';
+    var text = a ? a.t : v.reason, done = !a && v.reason;
+    return '<div class="why"><textarea class="in" rows="2" maxlength="200" data-why="' + esc(v.id) + '|' + res + '" placeholder="' + esc(t(res === 'booked' ? 'whyPhB' : 'whyPhNo')) + '">' + esc(text) + '</textarea>' +
+      (done ? '' : '<button type="button" class="whysave" data-whysave="' + esc(v.id) + '">' + t('whySave') + '</button>') + '</div>';
+  }
+  /* turn ups that are not one of the listed viewings (walk-ins): one bought / not + reason each */
+  function cameRows(V) { return V ? V.onDay.filter(function (v) { return v.result === 'came' || v.result === 'booked'; }) : []; }
+  function extraTurnups(V) { return Math.min(20, Math.max(0, Math.ceil(S.form.turnups) - cameRows(V).length)); }
+  function whyCard(d, V) {
+    if (!d.whyOn) return '';
+    var n = extraTurnups(V); if (!n) return '';
+    var out = '<h2>' + t('whyH') + '</h2><div class="card">';
+    for (var i = 0; i < n; i++) {
+      var w = S.form.why[i] || { b: null, t: '' };
+      out += '<div class="ap"><div class="t">' + t('whyN', { n: i + 1 }) + '</div><div class="row4">' +
+        '<button type="button" data-wb="' + i + '|1" class="' + (w.b === true ? 'on booked' : '') + '">' + t('whyB') + '</button>' +
+        '<button type="button" data-wb="' + i + '|0" class="' + (w.b === false ? 'on resched' : '') + '">' + t('whyNo') + '</button></div>' +
+        '<div class="why"><textarea class="in" rows="2" maxlength="200" data-wt="' + i + '" placeholder="' + esc(t(w.b === true ? 'whyPhB' : 'whyPhNo')) + '">' + esc(w.t) + '</textarea></div></div>';
+    }
+    return out + '<div class="note">' + t('whyNote') + '</div></div>';
+  }
+  function whyAt(i) { while (S.form.why.length <= i) S.form.why.push({ b: null, t: '' }); return S.form.why[i]; }
   function addSheetHtml(d, date) {
     var w = S.vw, days = [];
     for (var i = 0; i < 7; i++) days.push(FCGCore.addDays(d.today, i));
@@ -726,6 +757,11 @@
       '<button class="primary" id="vsave" type="button" style="margin-top:14px">' + t('vwSave') + '</button><button class="linkbtn" id="vcancel" type="button">' + t('vwCancel') + '</button>' +
       '<div class="note" style="text-align:center">' + t('vwAddNote') + '</div></div>';
   }
+  /* editing a saved reason brings the save button back without losing the cursor */
+  function rerenderKeepFocus(el) {
+    var key = el.dataset.why, at = el.selectionStart; rerender();
+    var next = document.querySelector('[data-why="' + key + '"]'); if (next) { next.focus(); next.setSelectionRange(at, at); }
+  }
   function bind_viewings(d, date) {
     var post = function (viewing, msg, onOk) {   /* save, refetch, redraw in place (the page stays where the finger is) */
       var sy = window.scrollY || 1;
@@ -733,10 +769,30 @@
         .catch(function (e) { toast(t('failed') + e.message); S.keepScroll = sy; render(); });
     };
     Array.prototype.forEach.call(document.querySelectorAll('[data-vr]'), function (b) {
-      b.onclick = function () { var p = b.dataset.vr.split('|'); b.disabled = true; post({ op: 'result', id: p[0], result: b.classList.contains('on') ? '' : p[1] }); };
+      b.onclick = function () {
+        var p = b.dataset.vr.split('|'), on = b.classList.contains('on');
+        if (d.whyOn && !on && (p[1] === 'came' || p[1] === 'booked')) {   /* ask why first; saved together with the answer */
+          var box = document.querySelector('[data-why^="' + p[0] + '|"]');
+          S.ask[p[0]] = { r: p[1], t: box ? box.value : '' }; rerender(); return;
+        }
+        delete S.ask[p[0]]; b.disabled = true; post({ op: 'result', id: p[0], result: on ? '' : p[1] });
+      };
     });
     Array.prototype.forEach.call(document.querySelectorAll('[data-vdel]'), function (b) {
       b.onclick = function () { if (window.confirm(t('vwDel'))) post({ op: 'del', id: b.dataset.vdel }); };
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-why]'), function (el) {
+      el.oninput = function () {
+        var p = el.dataset.why.split('|'); S.ask[p[0]] = { r: p[1], t: el.value };
+        if (!el.parentNode.querySelector('button')) rerenderKeepFocus(el);
+      };
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-whysave]'), function (b) {
+      b.onclick = function () {
+        var id = b.dataset.whysave, el = b.parentNode.querySelector('textarea'), res = el.dataset.why.split('|')[1], text = el.value.trim();
+        if (text.length < 2) { toast(t('whyNeed')); el.focus(); return; }
+        b.disabled = true; post({ op: 'result', id: id, result: res, reason: text }, '', function () { delete S.ask[id]; });
+      };
     });
     var add = document.getElementById('vadd');
     if (add) add.onclick = function () { S.vw = { date: FCGCore.addDays(d.today, 1), time: '', proj: '', with: {}, dateOther: false, timeOther: false, projOther: false }; rerender(); };
@@ -765,7 +821,7 @@
     var V = d.viewings && d.viewings.enabled ? (S.reportDay === 'today' ? d.viewings.today : d.viewings.yesterday) : null;
     if (!S.form || S.form.date !== date) {
       S.form = blankForm(date); S.vw = null; S.pre = null; S.formAuto = false;
-      if (existing) { for (var k in existing) if (k in S.form) S.form[k] = existing[k]; }
+      if (existing) { for (var k in existing) if (k in S.form) S.form[k] = k === 'why' ? existing.why.map(function (w) { return { b: w.b, t: w.t }; }) : existing[k]; }
       else if (V) { S.pre = V.pre; S.formAuto = true; for (var pk in V.pre) S.form[pk] = V.pre[pk]; }
     } else if (V && !existing) {
       S.pre = V.pre;   /* a new answer or line above changes the app's count; untouched numbers follow it */
@@ -782,6 +838,7 @@
       STEP2.map(function (x) { return stepper(x, f); }).join('') +
       '<div class="field"><label>' + t('f').adSpend + '<small>' + t('fs').adSpend + '</small></label><input id="adSpend" class="in small" inputmode="decimal" value="' + (f.adSpend || '') + '" placeholder="0"></div>' +
       STEP3.map(function (x) { return stepper(x, f); }).join('') + '</div>';
+    out += whyCard(d, V);
     out += '<div class="card"><label class="sub">' + t('f').block + ' ' + t('blockSub') + '</label>' +
       '<textarea id="block" class="in" rows="2" style="margin-top:6px" placeholder="' + esc(t('blockPh')) + '">' + esc(f.block) + '</textarea></div>';
     var okLabel = existing ? t('update') : (S.pre && S.formAuto ? t('sendOk') : t('send'));
@@ -801,6 +858,12 @@
         S.form[k] = v; document.getElementById('o_' + k).textContent = v; S.formAuto = false; render();
       };
     });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-wb]'), function (b) {
+      b.onclick = function () { var p = b.dataset.wb.split('|'); whyAt(+p[0]).b = p[1] === '1'; rerender(); };
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-wt]'), function (el) {
+      el.oninput = function () { whyAt(+el.dataset.wt).t = el.value; };
+    });
     /* drag a number left / right to change it (22 px = one step) */
     Array.prototype.forEach.call(document.querySelectorAll('.step output'), function (o) {
       var k = o.id.slice(2), minus = document.querySelector('.step button[data-k="' + k + '"]'), stepSz = Math.abs(parseFloat(minus.dataset.d)), x0 = 0, v0 = 0, on = false, moved = false;
@@ -809,7 +872,7 @@
         if (!on) return; var n = Math.round((e.clientX - x0) / 22);
         var v = Math.max(0, Math.round((v0 + n * stepSz) * 10) / 10); if (v !== S.form[k]) { moved = true; S.form[k] = v; o.textContent = v; S.formAuto = false; }
       };
-      o.onpointerup = o.onpointercancel = function () { on = false; o.classList.remove('drag'); };
+      o.onpointerup = o.onpointercancel = function () { on = false; o.classList.remove('drag'); if (moved && k === 'turnups') { moved = false; rerender(); } };
     });
     Array.prototype.forEach.call(document.querySelectorAll('[data-yn]'), function (b) {
       b.onclick = function () {
@@ -819,7 +882,7 @@
     });
     var off = document.getElementById('offday');
     if (off) off.onclick = function () {
-      var f = blankForm(S.form.date); f.wafcg = false; f.block = '[OFF]';
+      var f = blankForm(S.form.date); f.wafcg = false; f.block = '[OFF]'; f.why = '';
       var btn = this; btn.disabled = true;
       api.post({ action: 'report', report: f }).then(reload).then(function () {
         S.tab = 'today'; S.form = null; render(); toast(t('offSent'));
@@ -833,9 +896,23 @@
       f.block = document.getElementById('block').value.trim();
       f.pre = S.pre ? 'app' : ''; f.preN = S.pre ? [S.pre.appts, S.pre.turnups, S.pre.bookClose].join('|') : '';
       if (f.wafcg === null) { toast(t('pickYn')); window.scrollTo(0, 0); return; }
+      var why = [];
+      if (S.data.whyOn) {
+        var day = S.data.viewings && S.data.viewings.enabled ? (S.reportDay === 'today' ? S.data.viewings.today : S.data.viewings.yesterday) : null;
+        var missing = cameRows(day).filter(function (v) { return !v.reason || S.ask[v.id]; })[0];
+        if (!missing && day) missing = day.onDay.concat(day.open).filter(function (v) { return S.ask[v.id]; })[0];
+        if (missing) { toast(t('whyNeed')); var m = document.querySelector('[data-why^="' + missing.id + '|"]'); if (m) { m.scrollIntoView({ block: 'center' }); m.focus(); } return; }
+        for (var i = 0; i < extraTurnups(day); i++) {
+          var w = f.why[i];
+          if (!w || w.b === null || w.t.trim().length < 2) { toast(t('whyNeed')); var el = document.querySelector('[data-wt="' + i + '"]'); if (el) { el.scrollIntoView({ block: 'center' }); el.focus(); } return; }
+          why.push((w.b ? '买了' : '没买') + '｜' + w.t.trim().replace(/\s+/g, ' '));
+        }
+      }
+      var payload = {}; for (var key in f) payload[key] = f[key];
+      payload.why = why.join('\n');
       var btn = this; btn.disabled = true; btn.textContent = t('sending');
-      api.post({ action: 'report', report: f }).then(reload).then(function () {
-        S.tab = 'today'; render(); toast(S.data.streak > 1 ? t('sentStreak', { n: S.data.streak }) : t('sent'));
+      api.post({ action: 'report', report: payload }).then(reload).then(function () {
+        S.tab = 'today'; S.form = null; render(); toast(S.data.streak > 1 ? t('sentStreak', { n: S.data.streak }) : t('sent'));
       }).catch(function (e) { btn.disabled = false; btn.textContent = t('again'); toast(t('failed') + e.message); });
     };
   }
@@ -979,6 +1056,16 @@
     return out + '<h2>' + t('allH') + '</h2>';
   }
 
+  function lapsCard(own) {   /* own = a name: that person's four numbers only (我的数字); without it, everyone (总览, admin) */
+    var x = FCGCore.laps(S.raw.tabs, S.raw.today, S.laps), k = ['l', 'a', 'p', 's'];
+    var row = function (r, cls, name) { return '<tr class="' + cls + '"><td>' + name + '</td>' + k.map(function (c) { return '<td>' + n1(r[c]) + '</td>'; }).join('') + '</tr>'; };
+    return '<h2>' + t('lapsH') + '</h2><div class="card"><div class="seg">' + ['today', 'week', 'month', 'year'].map(function (p) { return '<button type="button" data-laps="' + p + '" class="' + (S.laps === p ? 'on' : '') + '">' + t('lapsP')[p] + '</button>'; }).join('') + '</div>' +
+      '<div class="grid4">' + k.map(function (c, i) { var mine = own ? x.rows.filter(function (r) { return r.name === own; })[0] || x.total : x.total; return tile(c.toUpperCase() + ' · ' + t('lapsK')[i], n1(mine[c])); }).join('') + '</div>' + (own ? '<div class="note">' + t('lapsNote', { d: dmy(x.from) }) + '</div></div>' : '') +
+      (own ? '' :
+      '<table class="tbl"><thead><tr><th>' + t('lapsWho') + '</th><th>L</th><th>A</th><th>P</th><th>S</th></tr></thead><tbody>' +
+      x.rows.map(function (r) { return row(r, '', esc(r.name)); }).join('') + row(x.total, 'total', t('lapsSum')) + '</tbody></table>' +
+      '<div class="note">' + t('lapsNote', { d: dmy(x.from) }) + '</div></div>');
+  }
   /* ---------- 总览 / Master: Felix only, everyone side by side (money included, so admin-only) ---------- */
   function vMaster(d) {
     var rows = d.rosterNames.map(function (n) { var x = FCGCore.build(S.raw.tabs, n, S.raw.today); return x.error ? null : x; }).filter(Boolean);
@@ -986,7 +1073,10 @@
     var fc = d.fcg, filled = rows.filter(function (x) { return x.act.today.filled; }).length;
     var cash = 0, gdv = 0, pend = 0;
     rows.forEach(function (x) { if (x.money) cash += x.money.year; if (x.gdv) { gdv += x.gdv.value; pend += x.gdv.pendingCases; } });
-    var out = vCompany(d) + '<h2>' + t('mH') + '</h2><div class="card"><div class="grid3">' +
+    var whys = FCGCore.whyList(S.raw.tabs, S.raw.today, 14);
+    var out = lapsCard() + vCompany(d) + (d.whyOn ? '<h2>' + t('whyListH') + '</h2><div class="card">' + (whys.length ? whys.map(function (w) {
+      return '<div class="ap"><div class="t"><span class="pill ' + (w.bought ? 'g' : 'y') + '">' + t(w.bought ? 'whyB' : 'whyNo') + '</span> ' + esc(w.name) + ' <span class="m">· ' + dmy(w.date) + (w.proj ? ' · ' + esc(w.proj) : '') + '</span></div><div>' + esc(w.text) + '</div></div>';
+    }).join('') : '<div class="empty">' + t('whyNone') + '</div>') + '</div>' : '') + '<h2>' + t('mH') + '</h2><div class="card"><div class="grid3">' +
       '<div class="tile"><div class="k">' + t('fcgHeadsT') + '</div><div class="v">' + t('mHeads', { n: fc.heads }) + '</div><div class="mini"><i style="width:' + pct(fc.headsPct) + '"></i></div></div>' +
       '<div class="tile"><div class="k">' + t('mGroup', { c: rmS(fc.comm2026) }) + '</div><div class="v">' + pct(fc.groupPct).replace('.0', '') + '</div><div class="mini"><i style="width:' + pct(fc.groupPct) + '"></i></div></div>' +
       '<div class="tile"><div class="k">' + t('mPast', { a: fc.at100k, b: fc.salesHeads }) + '</div><div class="v">' + fc.at100k + ' / ' + fc.salesHeads + '</div><div class="mini"><i style="width:' + pct(fc.salesHeads ? fc.at100k / fc.salesHeads : 0) + '"></i></div></div></div>' +
@@ -1047,6 +1137,7 @@
     return out;
   }
   function bind_master() {
+    bind_laps();
     Array.prototype.forEach.call(document.querySelectorAll('[data-podof]'), function (r) {
       r.onclick = function () { S.as = r.dataset.podof === S.auth.name ? null : r.dataset.podof; S.form = null; rebuild(); S.tab = 'pod'; render(); };
     });

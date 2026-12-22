@@ -379,6 +379,7 @@ html[data-theme=ivory] .board .pill.bd,html[data-theme=ios] .board .pill.bd{colo
 .ap .row4 button.on.resched{background:var(--card2);color:var(--gold);border-color:var(--gold)}
 .ap .row4 button.on.booked{background:var(--gold);color:var(--ink);border-color:var(--gold)}
 .ap .st{font-size:11px;margin-top:6px}
+.why{margin-top:8px}.why textarea{font-weight:400}.why .whysave{margin-top:6px;width:100%;padding:9px;border-radius:12px;border:1px solid var(--gold);background:none;color:var(--gold);font-weight:700;font-size:13px}
 .al{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}.al .m{font-size:12px;color:var(--muted);font-weight:400}
 .al .x{color:var(--muted);font-size:20px;padding:0 8px;background:none;border:0}
 .addb{width:100%;margin-top:8px;padding:11px;border-radius:12px;border:1px dashed var(--gold);background:none;color:var(--gold);font-weight:700;font-size:14px}
