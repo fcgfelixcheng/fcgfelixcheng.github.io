@@ -97,6 +97,49 @@ var FCGCore = (function () {
 
   /* ---- self-set goals, tab 'FCG OS 目标' (19 Dec 2026, Felix: the agent decides the target and the off days, the app records
      「自己定的 vs 做到的」): A 名字, B 周一 (ISO), C 约见/周, D 到场/周, E LIVE h/周, F 休息日 (ISO dates, comma), G 年目标 RM (self + admin only), H 更新时间 ---- */
+  /* 'FCG OS 约见记录' (2.18, 22 Dec 2026): viewings the person records in the app. No customer names.
+     A id, B 看房日期, C 时间, D 项目, E 约的人, F 联名 (comma list), G 结果 ('' | came | noshow | resched | booked), H 建立日期, I 更新时间 */
+  var RESULTS = ['came', 'noshow', 'resched', 'booked'];
+  function viewingsOf(rows) {
+    return (rows || []).filter(function (r) { return r && str(r[0]) && str(r[1]); }).map(function (r) {
+      var by = str(r[4]), w = str(r[5]).split(/[,，|]/).map(function (x) { return x.trim(); }).filter(String).map(function (n) { return ALIAS[n] || n; });
+      return { id: str(r[0]), date: str(r[1]).slice(0, 10), time: str(r[2]), proj: str(r[3]).toUpperCase(), by: ALIAS[by] || by, with: w,
+        result: RESULTS.indexOf(str(r[6])) >= 0 ? str(r[6]) : '', made: str(r[7]).slice(0, 10) || str(r[1]).slice(0, 10), ts: str(r[8]) };
+    });
+  }
+  /* one person's view of the viewings: what today's wrap-up can be prefilled with, what still needs an answer, what is coming */
+  function viewingsFor(all, name, dateISO, todayISO, appts, roster, projects) {
+    var mine = all.filter(function (v) { return v.by === name || v.with.indexOf(name) >= 0; });
+    var onDay = mine.filter(function (v) { return v.date === dateISO; }).sort(function (a, b) { return a.time.localeCompare(b.time); });
+    var madeOnDay = mine.filter(function (v) { return v.made === dateISO; });
+    var came = onDay.filter(function (v) { return v.result === 'came' || v.result === 'booked'; }).length;
+    var booked = onDay.filter(function (v) { return v.result === 'booked'; }).length;
+    /* unanswered viewings of the last 3 days before the day shown (yesterday's that nobody answered yet) */
+    var open = mine.filter(function (v) { return v.date < dateISO && v.date >= addDays(dateISO, -3) && !v.result; }).sort(function (a, b) { return a.date.localeCompare(b.date) || a.time.localeCompare(b.time); });
+    var upcoming = mine.filter(function (v) { return v.date > todayISO; }).sort(function (a, b) { return a.date.localeCompare(b.date) || a.time.localeCompare(b.time); });
+    /* chips: the projects I record viewings for most (last 60 days) first, then my ERP projects (most booked first), then every name anyone typed, no doubles */
+    var seen = {}, proj = [], myN = {};
+    mine.forEach(function (v) { if (v.proj && v.date >= addDays(todayISO, -60)) myN[v.proj] = (myN[v.proj] || 0) + 1; });
+    Object.keys(myN).sort(function (a, b) { return myN[b] - myN[a] || a.localeCompare(b); }).forEach(function (k) { seen[k] = 1; proj.push(k); });
+    (projects || []).slice().sort(function (a, b) { return b.totalN - a.totalN; }).forEach(function (pr) { var k = str(pr.project).toUpperCase(); if (k && !seen[k]) { seen[k] = 1; proj.push(k); } });
+    var typed = {}; all.forEach(function (v) { if (v.proj && !seen[v.proj]) typed[v.proj] = (typed[v.proj] || 0) + 1; });
+    Object.keys(typed).sort(function (a, b) { return typed[b] - typed[a] || a.localeCompare(b); }).forEach(function (k) { proj.push(k); });
+    var withN = {}; mine.forEach(function (v) { [v.by].concat(v.with).forEach(function (n) { if (n !== name) withN[n] = (withN[n] || 0) + 1; }); });
+    var people = (roster || []).map(function (r) { return str(r['名字']); }).filter(function (n) { return n && n !== name; })
+      .sort(function (a, b) { return (withN[b] || 0) - (withN[a] || 0) || a.localeCompare(b, 'en', { sensitivity: 'base' }); });
+    /* the WhatsApp group list is an overlay only: rows for the day with my name that I did not record here. Hidden when the list looks stale. */
+    var fresh = (appts || []).some(function (r) { return String(r[0]) >= addDays(todayISO, -1); });
+    var extra = 0;
+    if (fresh) (appts || []).forEach(function (r) {
+      if (String(r[0]) !== dateISO || String(r[2]).split('|').indexOf(name) < 0) return;
+      var pr = str(r[1]).toUpperCase();
+      if (!onDay.some(function (v) { return v.proj === pr || v.proj.indexOf(pr) >= 0 || pr.indexOf(v.proj) >= 0; })) extra++;
+    });
+    return { onDay: onDay, madeOnDay: madeOnDay, pre: { appts: madeOnDay.length, turnups: came, bookClose: booked }, open: open, upcoming: upcoming,
+      projChips: proj, peopleChips: people, listExtra: extra, listFresh: fresh, mineYear: mine.filter(function (v) { return v.date.slice(0, 4) === todayISO.slice(0, 4) && v.date <= todayISO; }).length,
+      enabled: true };
+  }
+
   function goalsOf(rows) {
     return (rows || []).filter(function (r) { return r && str(r[0]) && /^\d{4}-\d{2}-\d{2}/.test(str(r[1])); }).map(function (r) {
       var n = str(r[0]);
@@ -433,6 +476,7 @@ var FCGCore = (function () {
     var goalsMe = goalsFor(goals, mine, name, todayISO, act);
     goalsMe.enabled = tabs.goals !== undefined;   /* the API must send the tab (Apps Script v5+); until then the card explains */
     var playbook = playbookOf(roster, reps, name, todayISO);
+    var allV = viewingsOf(tabs.viewings), vToday = viewingsFor(allV, name, todayISO, todayISO, tabs.appts, roster, []), vYst = viewingsFor(allV, name, ystISO, todayISO, tabs.appts, roster, []);
 
     /* ---- money + rank (sales only) ---- */
     var money = null, rank = null, gdv = null, projects = [], doFirst = null, otherSales = null;
@@ -500,6 +544,7 @@ var FCGCore = (function () {
       apptUpcoming: aList.filter(function (r) { return r[0] >= todayISO; }).length,
       apptLatest: aList.reduce(function (m, r) { return r[0] > m ? r[0] : m; }, ''),
       hasList: !!(tabs.appts && tabs.appts.length),
+      apptYearApp: vToday.mineYear,
       turnupYear: allReps.reduce(function (s, r) { return s + r.turnups; }, 0),
       turnupSince: firstRep, reportDays: allReps.length
     };
@@ -570,6 +615,7 @@ var FCGCore = (function () {
     return {
       pod: pod, isLeader: isLeader, ramp: ramp, weekCases: weekCases, birthdays: birthdaysWeek(roster, todayISO), notices: noticesOf(tabs.notices, todayISO),
       myFlags: myFlags, goals: goalsMe, playbook: playbook, flagDelay: FCG.flagDelay,
+      viewings: { enabled: tabs.viewings !== undefined, today: vToday, yesterday: vYst, projChips: viewingsFor(allV, name, todayISO, todayISO, tabs.appts, roster, projects).projChips, peopleChips: vToday.peopleChips },
       me: me, fcg: fcg, totals: totals, months: months, today: todayISO, todayReport: todayRep, yesterdayReport: ystRep, streak: streak, act: act, thresholds: th,
       money: money, rank: rank, gdv: gdv, projects: projects, otherSales: otherSales, projectTotal: projects.length ? ptotal : null, doFirst: doFirst, board: board,
       rosterNames: roster.map(function (r) { return str(r['名字']); }).sort(function (p, q) { return p.localeCompare(q, 'en', { sensitivity: 'base', numeric: true }); }), ladderStart: FCG.ladderStart

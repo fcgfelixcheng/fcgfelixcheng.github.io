@@ -1,11 +1,11 @@
-/* FCG OS app v2.17 (19 Dec 2026): Context Not Control. 中 / EN.
+/* FCG OS app v2.18 (22 Dec 2026): Context Not Control. 中 / EN.
  * 2.17: heads-up card (my own gaps, nobody else sees them), own weekly goals + off days (set vs done), 做法 playbook on 团队, Leader page without red flags.
  * Three screens: 今日 (my page), 日报 (the 15-field daily report), 团队 (activity board, no money).
  * Talks to the API in config.js (Apps Script /exec, or the local stand-in at /api). */
 (function () {
   var CFG = window.FCG_CONFIG || {};
   var API = CFG.API_URL || '/api';
-  var S = { auth: null, raw: null, data: null, as: null, tab: 'report', reportDay: 'today', form: null, goal: null, lang: 'zh' };
+  var S = { auth: null, raw: null, data: null, as: null, tab: 'report', reportDay: 'today', form: null, goal: null, lang: 'zh', vw: null, pre: null, formAuto: false };
   var $view = document.getElementById('view');
   try { S.lang = localStorage.getItem('fcgos.lang') === 'en' ? 'en' : 'zh'; } catch (e) {}
 
@@ -42,6 +42,16 @@
       fs: { contacts: '今天第一次聊的新客户：WhatsApp / 电话 / 到场', appts: '约好的看房', turnups: '真的来了', live: '半小时一格', liveLeads: 'LIVE 里拿到的 leads', adSpend: '没投就 0' },
       yes: '是', no: '否', blockSub: '· Leader 会看到，帮你解决', blockPh: '例：客户 loan 被拒，要换银行', send: '收工，交今天的数', update: '更新今天的数',
       sendNote: '交了会直接进「FCG 日报看板」，Felix 的记分板同步看到。一天一份，今天内随时可以改。', pickYn: 'WaFCG 跟完了吗？选 是 或 否', sending: '交着…', again: '再试一次',
+      /* 2.18 约见记录 (22 Dec 2026): viewings recorded in the app, wrap-up prefilled from them */
+      vwTodayH: '今天的看房 · 来了吗', vwYstH: '昨天的看房 · 来了吗', vwOpenOld: '之前还没答的', vwR: { came: '来了', noshow: '没来', resched: '改期', booked: '订了 💰' },
+      vwNoshow: '没来的不算到场。想跟进就在 WhatsApp 跟，App 不发讯息。', vwOnDayNote: '你答的会直接填进下面的「到场」「Booking」。这就是约见表上的 ✅ 💰，不用再回群里打。',
+      vwMadeTodayH: '今天约到的看房', vwMadeYstH: '昨天约到的看房', vwAdd: '＋ 加一个约见（几点 · 哪个项目 · 跟谁）', vwWith: '跟 {n} 联名', vwBy: '{n} 约的',
+      vwExtra: '群名单上这天还有 {n} 个写了你的名字、这里没有的。有读到才显示这一行。', vwNone: '还没有。约到看房就加一行，到那天 App 会问你来了吗。',
+      vwAddH: '加一个约见 · 三下按完', vwDay: '哪天看房', vwTime: '几点', vwProj: '哪个项目', vwProjSub: '· 你今年有单的排前面', vwWho: '跟谁联名', vwWhoSub: '· 没有就跳过',
+      vwOther: '其他…', vwOtherPh: '打项目名字', vwSave: '加进去', vwCancel: '取消', vwAddNote: '不记客户名字和电话。只记几点、哪里、跟谁，够算约见和到场。',
+      vwAdded: '加了', vwDel: '删掉这一行？', vwNeed: '几点和哪个项目要选', vwNoApi: '约见记录要等 Felix 更新一次 API（Apps Script v6）。在那之前约见照旧自己填数字。',
+      vwToday: '今天', vwTmr: '明天', dowS: ['日', '一', '二', '三', '四', '五', '六'], dowP: '周',
+      preFrom: { appts: '= 上面加的 {n} 行', turnups: '= 答「来了」「订了」{n} 个', bookClose: '= 答「订了」{n} 个' }, preEdited: '你改的 · App 算 {n}', sendOk: '对，收工', preNote: '金色 = App 从你记的约见算出来的，改了算你的。全部存在 Google Sheet，不经过任何人的电脑。',
       sentStreak: '收工！连续 {n} 天 🔥', sent: '收工！已进看板', failed: '没交到：',
       teamH: '本周行动榜 · 只比行动，不比收入', tWho: '谁', noneYet: '本周还没有人收工报数。做第一个。',
       teamNote: '绿点 = 今天交了。灯：Turn up 每周 {a} 绿 / {b} 黄；LIVE 每周 {c} h 绿 / {d} h 黄。这里没有任何人的收入。',
@@ -139,6 +149,15 @@
       fs: { contacts: 'first-time chats today: WhatsApp, call or walk-in', appts: 'viewings booked', turnups: 'actually showed up', live: 'half-hour steps', liveLeads: 'leads collected in LIVE', adSpend: '0 if no ads' },
       yes: 'Yes', no: 'No', blockSub: '· your Leader sees this and helps', blockPh: 'e.g. buyer\'s loan rejected, switching bank', send: 'Wrap up today', update: 'Update today',
       sendNote: 'Goes straight into the FCG 日报看板 sheet; Felix\'s scoreboard sees it at once. One per day, editable any time today.', pickYn: 'WaFCG done? Pick Yes or No', sending: 'Sending…', again: 'Try again',
+      vwTodayH: "Today's viewings · did they come?", vwYstH: "Yesterday's viewings · did they come?", vwOpenOld: 'Earlier ones not answered yet', vwR: { came: 'Came', noshow: 'No show', resched: 'Moved', booked: 'Booked 💰' },
+      vwNoshow: 'A no-show is not a turn up. Follow up on WhatsApp yourself; the app sends nothing.', vwOnDayNote: 'Your answers fill Turn ups and Bookings below. That is the ✅ 💰 of the appointment list, nothing to type in the group.',
+      vwMadeTodayH: 'Viewings booked today', vwMadeYstH: 'Viewings booked yesterday', vwAdd: '＋ Add a viewing (time · project · with whom)', vwWith: 'with {n}', vwBy: 'booked by {n}',
+      vwExtra: 'The group list has {n} more for this day with your name that are not here. Shown only when the list was read.', vwNone: 'None yet. Add a line when you book a viewing; on the day the app asks whether they came.',
+      vwAddH: 'Add a viewing · three taps', vwDay: 'Which day', vwTime: 'What time', vwProj: 'Which project', vwProjSub: '· the ones you booked this year come first', vwWho: 'Joint with', vwWhoSub: '· skip if none',
+      vwOther: 'Other…', vwOtherPh: 'type the project name', vwSave: 'Add it', vwCancel: 'Cancel', vwAddNote: 'No customer name or phone. Only time, place and who, enough to count appointments and turn ups.',
+      vwAdded: 'Added', vwDel: 'Remove this line?', vwNeed: 'Pick a time and a project', vwNoApi: 'Viewing records need Felix to update the API once (Apps Script v6). Until then type the appointment number as before.',
+      vwToday: 'Today', vwTmr: 'Tomorrow', dowS: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], dowP: '',
+      preFrom: { appts: '= the {n} lines above', turnups: '= {n} answered Came / Booked', bookClose: '= {n} answered Booked' }, preEdited: 'yours · app counted {n}', sendOk: 'Yes, wrap up', preNote: 'Gold = the app counted it from the viewings you recorded; change it and it is yours. Everything lives in the Google Sheet, on nobody\'s computer.',
       sentStreak: 'Wrapped up! {n}-day streak 🔥', sent: 'Wrapped up! It is on the board', failed: 'Not sent: ',
       teamH: 'This week\'s action board · action only, not income', tWho: 'Who', noneYet: 'Nobody has wrapped up this week. Be the first.',
       teamNote: 'Green dot = filed today. Lights: Turn up {a}/week green, {b} amber; LIVE {c} h/week green, {d} h amber. No income is shown here.',
@@ -363,8 +382,10 @@
       requestAnimationFrame(function step(ts) { t0 = t0 || ts; var p = Math.min(1, (ts - t0) / 1100); el.textContent = Math.round(to * (1 - Math.pow(1 - p, 3))); if (p < 1) requestAnimationFrame(step); });
     });
     animateIn(S.anim); S.anim = 'f';
-    window.scrollTo(0, 0);
+    /* 2.18: a tap inside the 收工 page (chips, result buttons) re-renders in place; only a tab change or reload goes back to the top */
+    if (S.keepScroll) { var sy = S.keepScroll; S.keepScroll = 0; window.scrollTo(0, sy); } else window.scrollTo(0, 0);
   }
+  function rerender() { S.keepScroll = window.scrollY || 1; render(); }
   Array.prototype.forEach.call(document.querySelectorAll('#tabs button'), function (b) { b.onclick = function () { go(b.dataset.tab); }; });
   /* ---------- colour tones ---------- */
   var THEMES = [
@@ -645,23 +666,116 @@
     return f;
   }
   function stepper(x, f) {
-    var sub = t('fs')[x[0]];
-    return '<div class="field"><label>' + t('f')[x[0]] + (sub ? '<small>' + sub + '</small>' : '') + '</label>' +
+    var sub = t('fs')[x[0]], k = x[0], src = '', cls = '';
+    if (S.pre && k in S.pre) {
+      if (f[k] === S.pre[k]) { src = '<span class="src sys">' + t('preFrom')[k].replace('{n}', S.pre[k]) + '</span>'; cls = ' sys'; }
+      else src = '<span class="src you">' + t('preEdited', { n: S.pre[k] }) + '</span>';
+    }
+    return '<div class="field' + cls + '"><label>' + t('f')[k] + (sub ? '<small>' + sub + '</small>' : '') + src + '</label>' +
       '<div class="step"><button type="button" data-k="' + x[0] + '" data-d="-' + x[1] + '">−</button><output id="o_' + x[0] + '">' + f[x[0]] + '</output>' +
       '<button type="button" data-k="' + x[0] + '" data-d="' + x[1] + '">+</button></div></div>';
+  }
+  /* ---------- 约见记录 (2.18): the viewings I recorded, asked back on the day, and the add sheet ---------- */
+  var VW_TIMES = ['10am', '11am', '12pm', '1pm', '2pm', '3pm', '4pm', '5pm', '6pm', '7pm', '8pm'];
+  function dayChip(iso, today) {
+    if (iso === today) return t('vwToday');
+    var p = iso.split('-'), dt = new Date(+p[0], +p[1] - 1, +p[2]), w = t('dowS')[dt.getDay()];
+    return (iso === FCGCore.addDays(today, 1) ? t('vwTmr') : t('dowP') + w) + ' ' + dmy(iso);
+  }
+  function vwLine(v, me) {
+    var who = v.by === me ? (v.with.length ? t('vwWith', { n: esc(v.with.join(', ')) }) : '') : t('vwBy', { n: esc(v.by) }) + (v.with.filter(function (n) { return n !== me; }).length ? ' · ' + t('vwWith', { n: esc(v.with.filter(function (n) { return n !== me; }).join(', ')) }) : '');
+    return '<b>' + esc(v.time) + ' · ' + esc(v.proj) + '</b>' + (who ? ' <span class="m">· ' + who + '</span>' : '');
+  }
+  function viewingsHtml(d, V, date) {
+    if (!d.viewings) return '';
+    if (!d.viewings.enabled) return '<div class="card"><div class="note">' + t('vwNoApi') + '</div></div>';
+    var me = d.me.name, isToday = date === d.today, out = '';
+    var ask = V.onDay.concat(V.open);
+    if (ask.length) {
+      out += '<h2>' + (isToday ? t('vwTodayH') : t('vwYstH')) + '</h2><div class="card yday">' +
+        ask.map(function (v, i) {
+          var old = v.date !== date;
+          return (old && (i === 0 || ask[i - 1].date === date) ? '<div class="sub" style="margin-top:8px">' + t('vwOpenOld') + '</div>' : '') +
+            '<div class="ap"><div class="t">' + (old ? '<span class="m">' + dmy(v.date) + ' · </span>' : '') + vwLine(v, me) + '</div><div class="row4">' +
+            ['came', 'noshow', 'resched', 'booked'].map(function (r) { return '<button type="button" data-vr="' + esc(v.id) + '|' + r + '" class="' + (v.result === r ? 'on ' + r : '') + '">' + t('vwR')[r] + '</button>'; }).join('') + '</div>' +
+            (v.result === 'noshow' ? '<div class="st muted">' + t('vwNoshow') + '</div>' : '') + '</div>';
+        }).join('') + '<div class="note">' + t('vwOnDayNote') + '</div></div>';
+    }
+    out += '<h2>' + (isToday ? t('vwMadeTodayH') : t('vwMadeYstH')) + '</h2><div class="card">';
+    if (V.madeOnDay.length) out += V.madeOnDay.map(function (v) {
+      return '<div class="al"><div>' + vwLine(v, me) + '<div class="m sub">' + dayChip(v.date, d.today) + '</div></div><button type="button" class="x" data-vdel="' + esc(v.id) + '" aria-label="remove">×</button></div>';
+    }).join('');
+    else if (!S.vw) out += '<div class="sub">' + t('vwNone') + '</div>';
+    out += S.vw ? addSheetHtml(d, date) : '<button class="addb" type="button" id="vadd">' + t('vwAdd') + '</button>';
+    if (V.listExtra) out += '<div class="ovl">' + t('vwExtra', { n: V.listExtra }) + '</div>';
+    return out + '</div>';
+  }
+  function addSheetHtml(d, date) {
+    var w = S.vw, days = [];
+    for (var i = 0; i < 7; i++) days.push(FCGCore.addDays(d.today, i));
+    var chip = function (attr, val, on, label) { return '<button type="button" data-' + attr + '="' + esc(val) + '" class="' + (on ? 'on' : '') + '">' + label + '</button>'; };
+    var projs = d.viewings.projChips.slice(0, 8);
+    return '<div class="addsheet"><div class="k gold">' + t('vwAddH') + '</div>' +
+      '<div class="lbl2">' + t('vwDay') + '</div><div class="chips2">' + days.map(function (x) { return chip('vd', x, w.date === x, dayChip(x, d.today)); }).join('') +
+      chip('vd', 'other', w.dateOther, t('vwOther')) + '</div>' + (w.dateOther ? '<input id="vwDate" class="in" type="date" value="' + esc(w.date) + '" style="margin-top:6px">' : '') +
+      '<div class="lbl2">' + t('vwTime') + '</div><div class="chips2">' + VW_TIMES.map(function (x) { return chip('vt', x, w.time === x, x); }).join('') + chip('vt', 'other', w.timeOther, t('vwOther')) + '</div>' +
+      (w.timeOther ? '<input id="vwTime" class="in" value="' + esc(w.timeOther === true ? '' : w.time) + '" placeholder="9.30am" style="margin-top:6px">' : '') +
+      '<div class="lbl2">' + t('vwProj') + ' <span class="muted">' + t('vwProjSub') + '</span></div><div class="chips2">' + projs.map(function (x) { return chip('vp', x, w.proj === x, esc(x)); }).join('') + chip('vp', 'other', w.projOther, t('vwOther')) + '</div>' +
+      (w.projOther ? '<input id="vwProj" class="in" value="' + esc(w.projOther === true ? '' : w.proj) + '" placeholder="' + esc(t('vwOtherPh')) + '" style="margin-top:6px;text-transform:uppercase">' : '') +
+      '<div class="lbl2">' + t('vwWho') + ' <span class="muted">' + t('vwWhoSub') + '</span></div><div class="chips2">' + d.viewings.peopleChips.slice(0, 8).map(function (x) { return chip('vw', x, w.with[x], esc(x)); }).join('') + '</div>' +
+      '<button class="primary" id="vsave" type="button" style="margin-top:14px">' + t('vwSave') + '</button><button class="linkbtn" id="vcancel" type="button">' + t('vwCancel') + '</button>' +
+      '<div class="note" style="text-align:center">' + t('vwAddNote') + '</div></div>';
+  }
+  function bind_viewings(d, date) {
+    var post = function (viewing, msg, onOk) {   /* save, refetch, redraw in place (the page stays where the finger is) */
+      var sy = window.scrollY || 1;
+      return api.post({ action: 'viewing', viewing: viewing }).then(function () { return api.me(S.auth); }).then(function (raw) { S.raw = raw; rebuild(); if (onOk) onOk(); S.keepScroll = sy; render(); if (msg) toast(msg); })
+        .catch(function (e) { toast(t('failed') + e.message); S.keepScroll = sy; render(); });
+    };
+    Array.prototype.forEach.call(document.querySelectorAll('[data-vr]'), function (b) {
+      b.onclick = function () { var p = b.dataset.vr.split('|'); b.disabled = true; post({ op: 'result', id: p[0], result: b.classList.contains('on') ? '' : p[1] }); };
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-vdel]'), function (b) {
+      b.onclick = function () { if (window.confirm(t('vwDel'))) post({ op: 'del', id: b.dataset.vdel }); };
+    });
+    var add = document.getElementById('vadd');
+    if (add) add.onclick = function () { S.vw = { date: FCGCore.addDays(d.today, 1), time: '', proj: '', with: {}, dateOther: false, timeOther: false, projOther: false }; rerender(); };
+    if (!S.vw) return;
+    var w = S.vw;
+    var keep = function () {   /* text typed in the free inputs survives a re-render */
+      var di = document.getElementById('vwDate'), ti = document.getElementById('vwTime'), pi = document.getElementById('vwProj');
+      if (di && di.value) w.date = di.value; if (ti) w.time = ti.value.trim(); if (pi) w.proj = pi.value.trim().toUpperCase();
+    };
+    Array.prototype.forEach.call(document.querySelectorAll('[data-vd]'), function (b) { b.onclick = function () { keep(); if (b.dataset.vd === 'other') w.dateOther = true; else { w.dateOther = false; w.date = b.dataset.vd; } rerender(); }; });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-vt]'), function (b) { b.onclick = function () { keep(); if (b.dataset.vt === 'other') { w.timeOther = true; w.time = ''; } else { w.timeOther = false; w.time = b.dataset.vt; } rerender(); }; });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-vp]'), function (b) { b.onclick = function () { keep(); if (b.dataset.vp === 'other') { w.projOther = true; w.proj = ''; } else { w.projOther = false; w.proj = b.dataset.vp; } rerender(); }; });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-vw]'), function (b) { b.onclick = function () { keep(); if (w.with[b.dataset.vw]) delete w.with[b.dataset.vw]; else w.with[b.dataset.vw] = 1; rerender(); }; });
+    document.getElementById('vcancel').onclick = function () { S.vw = null; rerender(); };
+    document.getElementById('vsave').onclick = function () {
+      keep();
+      if (!w.time || !w.proj || !w.date) { toast(t('vwNeed')); return; }
+      var btn = this; btn.disabled = true;
+      post({ op: 'add', date: w.date, time: w.time, proj: w.proj, with: Object.keys(w.with), made: date }, t('vwAdded'), function () { S.vw = null; });
+    };
   }
   function vReport(d) {
     if (d.viewer.admin && S.as && S.as !== d.viewer.name) return '<div class="empty">' + t('onlyOwn', { n: esc(d.viewer.name) }) + '</div>';
     var date = S.reportDay === 'today' ? d.today : FCGCore.addDays(d.today, -1);
     var existing = S.reportDay === 'today' ? d.todayReport : d.yesterdayReport;
+    var V = d.viewings && d.viewings.enabled ? (S.reportDay === 'today' ? d.viewings.today : d.viewings.yesterday) : null;
     if (!S.form || S.form.date !== date) {
-      S.form = blankForm(date);
-      if (existing) for (var k in existing) if (k in S.form) S.form[k] = existing[k];
+      S.form = blankForm(date); S.vw = null; S.pre = null; S.formAuto = false;
+      if (existing) { for (var k in existing) if (k in S.form) S.form[k] = existing[k]; }
+      else if (V) { S.pre = V.pre; S.formAuto = true; for (var pk in V.pre) S.form[pk] = V.pre[pk]; }
+    } else if (V && !existing) {
+      S.pre = V.pre;   /* a new answer or line above changes the app's count; untouched numbers follow it */
+      if (S.formAuto) for (var pk2 in V.pre) S.form[pk2] = V.pre[pk2];
     }
     var f = S.form;
     var out = '<div class="pghead"><h1>' + t('repTitle') + '</h1><div class="seg small"><button data-day="today" class="' + (S.reportDay === 'today' ? 'on' : '') + '">' + t('dToday', { d: dmy(d.today) }) + '</button>' +
       '<button data-day="yesterday" class="' + (S.reportDay === 'yesterday' ? 'on' : '') + '">' + t('dYesterday') + '</button></div></div>';
     out += '<div class="sub" style="margin:0 4px 10px">' + niceDate(date) + (existing ? ' · <b class="green">' + (existing.off ? t('offDone') : t('submitted')) + '</b>' : '') + '</div>';
+    out += viewingsHtml(d, V, date);
     out += '<h2>' + t('repHead') + '</h2><div class="sub" style="margin:-4px 4px 8px">' + t('dragHint') + '</div><div class="card">' + STEP1.map(function (x) { return stepper(x, f); }).join('') +
       '<div class="field"><label>' + t('f').wafcg + '</label><div class="yn"><button type="button" data-yn="1" class="y ' + (f.wafcg === true ? 'on' : '') + '">' + t('yes') + '</button>' +
       '<button type="button" data-yn="0" class="n ' + (f.wafcg === false ? 'on' : '') + '">' + t('no') + '</button></div></div>' +
@@ -670,19 +784,21 @@
       STEP3.map(function (x) { return stepper(x, f); }).join('') + '</div>';
     out += '<div class="card"><label class="sub">' + t('f').block + ' ' + t('blockSub') + '</label>' +
       '<textarea id="block" class="in" rows="2" style="margin-top:6px" placeholder="' + esc(t('blockPh')) + '">' + esc(f.block) + '</textarea></div>';
-    out += '<div class="note" style="text-align:center">' + t('sendNote') + '</div><div class="sendbar"><button class="primary" id="send" type="button">' + (existing ? t('update') : t('send')) + '</button>' +
+    var okLabel = existing ? t('update') : (S.pre && S.formAuto ? t('sendOk') : t('send'));
+    out += '<div class="note" style="text-align:center">' + (S.pre ? t('preNote') : t('sendNote')) + '</div><div class="sendbar"><button class="primary" id="send" type="button">' + okLabel + '</button>' +
       '<button class="linkbtn" id="offday" type="button">' + t('offBtn') + '</button>' +
       '<div class="sendnote">' + niceDate(date) + ' · ' + t('sendShort') + '</div></div>';
     return out;
   }
   function bind_report() {
+    bind_viewings(S.data, S.reportDay === 'today' ? S.data.today : FCGCore.addDays(S.data.today, -1));
     Array.prototype.forEach.call(document.querySelectorAll('[data-day]'), function (b) {
       b.onclick = function () { S.reportDay = b.dataset.day; S.form = null; S.anim = b.dataset.day === 'yesterday' ? 'r' : 'l'; render(); };
     });
     Array.prototype.forEach.call(document.querySelectorAll('.step button'), function (b) {
       b.onclick = function () {
         var k = b.dataset.k, v = Math.max(0, Math.round((S.form[k] + parseFloat(b.dataset.d)) * 10) / 10);
-        S.form[k] = v; document.getElementById('o_' + k).textContent = v;
+        S.form[k] = v; document.getElementById('o_' + k).textContent = v; S.formAuto = false; render();
       };
     });
     /* drag a number left / right to change it (22 px = one step) */
@@ -691,7 +807,7 @@
       o.onpointerdown = function (e) { on = true; moved = false; x0 = e.clientX; v0 = S.form[k]; try { o.setPointerCapture(e.pointerId); } catch (err) {} o.classList.add('drag'); };
       o.onpointermove = function (e) {
         if (!on) return; var n = Math.round((e.clientX - x0) / 22);
-        var v = Math.max(0, Math.round((v0 + n * stepSz) * 10) / 10); if (v !== S.form[k]) { moved = true; S.form[k] = v; o.textContent = v; }
+        var v = Math.max(0, Math.round((v0 + n * stepSz) * 10) / 10); if (v !== S.form[k]) { moved = true; S.form[k] = v; o.textContent = v; S.formAuto = false; }
       };
       o.onpointerup = o.onpointercancel = function () { on = false; o.classList.remove('drag'); };
     });
@@ -715,6 +831,7 @@
       var f = S.form;
       f.adSpend = parseFloat(document.getElementById('adSpend').value) || 0;
       f.block = document.getElementById('block').value.trim();
+      f.pre = S.pre ? 'app' : ''; f.preN = S.pre ? [S.pre.appts, S.pre.turnups, S.pre.bookClose].join('|') : '';
       if (f.wafcg === null) { toast(t('pickYn')); window.scrollTo(0, 0); return; }
       var btn = this; btn.disabled = true; btn.textContent = t('sending');
       api.post({ action: 'report', report: f }).then(reload).then(function () {
