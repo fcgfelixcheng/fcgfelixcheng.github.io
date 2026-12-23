@@ -363,7 +363,7 @@ html[data-theme=ivory] .board .pill.bd,html[data-theme=ios] .board .pill.bd{colo
 .gchips{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:8px}
 .gchips button{border:1px solid var(--line);background:var(--card2);border-radius:10px;padding:6px 0;font-size:12px;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:2px}
 .gchips button small{font-size:10px}.gchips button.on{border-color:var(--gold);color:var(--gold);background:rgba(var(--gold-rgb,212,160,48),.12)}
-.goals .field{padding:10px 0}.goals .primary{margin-top:12px}
+.gneed b{display:block;margin-top:10px;color:var(--gold);font-size:14px}.gneed small{display:block;color:var(--muted);font-size:11px;margin-top:4px}.gshort{margin-top:10px;font-weight:700;font-size:13px}.goals .field{padding:10px 0}.goals .primary{margin-top:12px}
 .gw{padding:9px 0;border-top:1px solid var(--line);font-size:13px}.gw .sub{margin-top:3px}
 .pbno{display:inline-block;min-width:18px;text-align:center;font-weight:900;color:var(--gold)}
 .strip .planned .dot{border-color:var(--green);background:transparent}

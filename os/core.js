@@ -26,7 +26,10 @@ var FCGCore = (function () {
     rampLag: 90, rampWatch: 180, milestones: [['appt', 14], ['turnup', 30], ['booking', 60], ['spa', 90]],
     /* Felix 19 Dec 2026 (Context Not Control): a red flag goes to the PERSON first. The Leader, 总览 and the company page only see it
        after it has stayed on for flagDelay days with nothing done. 「有卡点」 is the person asking for help, so it never waits. */
-    flagDelay: 2
+    flagDelay: 2,
+    /* 2.20: turns "what I want to earn" into a weekly number. ESTIMATES: commission per Booking, and the funnel used
+       until there are enough Wrap Up records (own first, then the team's). */
+    perBooking: 2800, turnUpsPerBooking: 5, apptsPerTurnUp: 2
   };
   var RANK_ORDER = { 'Agent': 0, 'Senior agent': 1, 'Pre leader': 2, 'Leader': 3, 'Prime leader': 4, 'Project manager': 5, 'Project director': 6, 'Telemarketer': -1 };
   var ALIAS = { 'Kelvin Wong': 'Kelvin', 'Andrei Foo': 'Andrei', 'Austin Foo': 'Andrei', 'Janise Koo': 'Janise', 'Rachel Law': 'Rachel' };
@@ -180,6 +183,38 @@ var FCGCore = (function () {
     goals.forEach(function (g) { if (g.name === name) g.off.forEach(function (d) { off[d] = 1; }); });
     return { off: off };
   }
+  /* turn ups per Booking and appts per turn up: own records when there are enough, else the team's, else the default */
+  function ratesOf(reps, mine) {
+    function pick(top, bot, minOwn, minTeam, dflt) {
+      var src = [['own', mine, minOwn], ['team', reps, minTeam]];
+      for (var i = 0; i < src.length; i++) {
+        var b = sum(src[i][1], bot), a = sum(src[i][1], top);
+        if (b >= src[i][2] && a >= b) return { v: r1(a / b), src: src[i][0] };
+      }
+      return { v: dflt, src: 'guess' };
+    }
+    return { perBooking: FCG.perBooking, tpb: pick('turnups', 'bookClose', 3, 5, FCG.turnUpsPerBooking), apt: pick('appts', 'turnups', 10, 20, FCG.apptsPerTurnUp) };
+  }
+  function weeklyNeed(yearRM, rates) {
+    if (!(yearRM > 0)) return null;
+    var books = yearRM / rates.perBooking, tu = books / 52 * rates.tpb.v;
+    return { bookings: Math.ceil(books), perMonth: r1(books / 12), turnups: Math.ceil(tu - 1e-9), appts: Math.ceil(tu * rates.apt.v - 1e-9) };
+  }
+  /* weekly average over the 4 weeks before this one, counting only weeks that have a report; null = no record yet */
+  function pastAvg(mine, todayISO) {
+    var mon = mondayOf(todayISO), weeks = {};
+    var p4 = mine.filter(function (r) { return r.date >= addDays(mon, -28) && r.date < mon; });
+    p4.forEach(function (r) { weeks[mondayOf(r.date)] = 1; });
+    var n = Object.keys(weeks).length;
+    return n ? { weeks: n, appts: r1(sum(p4, 'appts') / n), turnups: r1(sum(p4, 'turnups') / n), live: r1(sum(p4, 'live') / n) } : null;
+  }
+  /* what is still short this week, and the days left (today included, planned off days taken out) */
+  function weekGap(cur, now, todayISO) {
+    var sun = addDays(mondayOf(todayISO), 6), left = 0, d;
+    for (d = todayISO; d <= sun; d = addDays(d, 1)) if (cur.off.indexOf(d) < 0) left++;
+    return { daysLeft: left, appts: Math.max(0, r1(cur.appts - now.appts)), turnups: Math.max(0, r1(cur.turnups - now.turnups)), live: Math.max(0, r1(cur.live - now.live)),
+      any: cur.appts + cur.turnups + cur.live > 0 };
+  }
   function goalsFor(goals, mine, name, todayISO, act) {
     var mon = mondayOf(todayISO), own = goals.filter(function (g) { return g.name === name; }).sort(function (a, b) { return a.monday < b.monday ? -1 : 1; });
     var cur = own.filter(function (g) { return g.monday === mon; })[0] || null;
@@ -196,7 +231,7 @@ var FCGCore = (function () {
       weeks.push({ monday: m, goal: g, done: d, met: met, all: met.appts && met.turnups && met.live, any: g.appts + g.turnups + g.live > 0 });
     }
     var now = cur ? { appts: act.week.appt, turnups: act.week.turnup, live: act.week.live } : null;
-    return { cur: cur, prefill: cur || prev, now: now, weeks: weeks, hitWeeks: weeks.filter(function (w) { return w.all && w.any; }).length, monday: mon,
+    return { cur: cur, prefill: cur || prev, now: now, gap: cur ? weekGap(cur, now, todayISO) : null, past: pastAvg(mine, todayISO), weeks: weeks, hitWeeks: weeks.filter(function (w) { return w.all && w.any; }).length, monday: mon,
       offThisWeek: cur ? cur.off.filter(function (d) { return d >= mon && d <= addDays(mon, 6); }) : [] };
   }
 
@@ -641,7 +676,7 @@ var FCGCore = (function () {
 
     return {
       pod: pod, isLeader: isLeader, ramp: ramp, weekCases: weekCases, birthdays: birthdaysWeek(roster, todayISO), notices: noticesOf(tabs.notices, todayISO),
-      myFlags: myFlags, goals: goalsMe, playbook: playbook, flagDelay: FCG.flagDelay,
+      myFlags: myFlags, goals: goalsMe, rates: ratesOf(reps, mine), playbook: playbook, flagDelay: FCG.flagDelay,
       whyOn: tabs.why === true,   /* the API stores reasons (Apps Script v7+) */
       viewings: { enabled: tabs.viewings !== undefined, today: vToday, yesterday: vYst, projChips: viewingsFor(allV, name, todayISO, todayISO, tabs.appts, roster, projects).projChips, peopleChips: vToday.peopleChips },
       me: me, fcg: fcg, totals: totals, months: months, today: todayISO, todayReport: todayRep, yesterdayReport: ystRep, streak: streak, act: act, thresholds: th,
@@ -650,6 +685,6 @@ var FCGCore = (function () {
     };
   }
 
-  return { build: build, laps: laps, whyList: whyList, company: companyOf, isoOf: isoOf, addDays: addDays, mondayOf: mondayOf, FCG: FCG };
+  return { build: build, ratesOf: ratesOf, weeklyNeed: weeklyNeed, laps: laps, whyList: whyList, company: companyOf, isoOf: isoOf, addDays: addDays, mondayOf: mondayOf, FCG: FCG };
 })();
 if (typeof module !== 'undefined') module.exports = FCGCore;

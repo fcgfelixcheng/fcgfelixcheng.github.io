@@ -83,7 +83,9 @@
       hdQuiet: '{n} 天没收工', hdQuietNever: '还没交过一次收工', hdNoAppt: '这周还没有约见', hdTurn: '这周约了但到场少', hdNew: '新人里程碑「{m}」过了日子',
       hdIn: '{n} 天后进总览', hdLate: '已在总览 · {n} 天没动', hdSince: '{d} 起',
       gH: '我的目标 · 自己定', gSub: '这周想做到的数字和哪天休息，你自己定。系统只记「你定的 vs 做到的」；RM100K 是 FCG 的参考线，不是谁给你的指标。',
-      gWeek: '这周 · 周一 {a} 到 周日 {b}', gAppt: '约见', gTurn: '到场', gLive: 'LIVE 小时', gOff: '休息日（点一下）', gYear: '我今年想赚到', gYearPh: '选填 · 只有你看得到',
+      gWeek: '这周 · 周一 {a} 到 周日 {b}', gAppt: '约见', gTurn: '到场', gLive: 'LIVE 小时', gOff: '休息日（点一下）', gYear: '2027 想赚到', gYearPh: '选填 · 只有你看得到',
+      gNeed: '要做到：约 {b} 单（每月 {m} 单）· 每周约 {t} 个到场、{a} 个约见', gNeedNote: '估算：每单约 RM{c}。到场 {x} 个出 1 单（{xs}），1 个到场要约 {y} 个（{ys}）。', gSrc: { own: '你自己的记录', team: '团队平均', guess: '先假设' },
+      gPast: '过去 {n} 周平均 {v}', gShort: '这周还差：{list} · 还剩 {d} 天', gShortAll: '这周自己定的都做到了 ✓', gShortA: '约见 {v}', gShortT: '到场 {v}', gShortL: 'LIVE {v}h',
       gSave: '定下来', gUpdate: '改一下', gSaved: '记下了。这是你自己定的。', gSetOn: '定于 {t}', gNotSet: '这周还没定。下面预填的是你上周定的，改好按「定下来」。', gFirst: '第一次定目标：填这周想做到的数字，再点哪天休息。',
       gDone: '做到', gHist: '过去 4 周 · 定 vs 做到', gAll: '全做到', gPart: '{n}/3', gHit: '定了 {n} 周，{h} 周全做到', gNoHist: '定满一周后，这里出现「定 vs 做到」。', gOffShort: '休 {n} 天', gOffPlanned: '休息（预定）',
       gNoApi: '目标功能等 Felix 更新一次 API（Apps Script 新版本）后开放。', gOnlyOwn: '目标只能本人定。',
@@ -189,7 +191,9 @@
       hdQuiet: '{n} days without a Wrap Up', hdQuietNever: 'No Wrap Up yet', hdNoAppt: 'No appointment yet this week', hdTurn: 'Booked but few turned up this week', hdNew: 'New-hire milestone "{m}" is past its day',
       hdIn: 'reaches the overview in {n} days', hdLate: 'in the overview · {n} days unattended', hdSince: 'since {d}',
       gH: 'My goals · set by me', gSub: 'You decide this week\'s numbers and your off days. The app only records "what you set vs what you did"; RM100K is FCG\'s reference line, not a quota.',
-      gWeek: 'This week · Mon {a} to Sun {b}', gAppt: 'Appointments', gTurn: 'Turn ups', gLive: 'LIVE hours', gOff: 'Off days (tap)', gYear: 'What I want to earn this year', gYearPh: 'optional · only you see it',
+      gWeek: 'This week · Mon {a} to Sun {b}', gAppt: 'Appointments', gTurn: 'Turn ups', gLive: 'LIVE hours', gOff: 'Off days (tap)', gYear: 'What I want to earn in 2027', gYearPh: 'optional · only you see it',
+      gNeed: 'That takes about {b} bookings ({m} a month): about {t} turn ups and {a} appointments a week', gNeedNote: 'Estimate: about RM{c} a booking. {x} turn ups per booking ({xs}), appointments per turn up: {y} ({ys}).', gSrc: { own: 'your records', team: 'team average', guess: 'assumed for now' },
+      gPast: 'past {n} wk average {v}', gShort: 'Still short this week: {list} · {d} days left', gShortAll: 'Everything you set for this week is done ✓', gShortA: 'Appts {v}', gShortT: 'Turn ups {v}', gShortL: 'LIVE {v}h',
       gSave: 'Set it', gUpdate: 'Change', gSaved: 'Saved. You set this yourself.', gSetOn: 'set {t}', gNotSet: 'Not set for this week yet. Prefilled from last week; adjust and tap "Set it".', gFirst: 'First time: fill in what you want to do this week, then tap your off days.',
       gDone: 'done', gHist: 'Last 4 weeks · set vs done', gAll: 'all met', gPart: '{n}/3', gHit: '{n} weeks set, {h} fully met', gNoHist: '"Set vs done" appears after your first full week.', gOffShort: '{n} off', gOffPlanned: 'off (planned)',
       gNoApi: 'Goals open once Felix updates the API (new Apps Script version).', gOnlyOwn: 'Only the person can set their own goals.',
@@ -599,6 +603,12 @@
     }).join('') + '</div>';
   }
   /* ---------- my goals: set by me, recorded as set vs done (19 Dec 2026) ---------- */
+  function needHtml(d, yearRM) {
+    var r = d.rates, n = r && FCGCore.weeklyNeed(yearRM, r);
+    if (!n) return '';
+    return '<b>' + t('gNeed', { b: n.bookings, m: n1(n.perMonth), t: n.turnups, a: n.appts }) + '</b><small>' +
+      t('gNeedNote', { c: r.perBooking.toLocaleString('en-US'), x: n1(r.tpb.v), xs: t('gSrc')[r.tpb.src], y: n1(r.apt.v), ys: t('gSrc')[r.apt.src] }) + '</small>';
+  }
   function goalsHtml(d, noLive) {
     var g = d.goals, out = '<h2>' + t('gH') + '</h2>';
     if (!g.enabled) return out + '<div class="card"><div class="note">' + t('gNoApi') + '</div></div>';
@@ -612,13 +622,13 @@
     out += '<div class="note" style="margin:8px 0 4px">' + t('gWeek', { a: dmy(g.monday), b: dmy(days[6]) }) + ' · ' + (g.cur ? '<span class="green">' + t('gSetOn', { t: esc((g.cur.ts || '').slice(5, 16)) }) + '</span>' : g.prefill ? t('gNotSet') : t('gFirst')) + '</div>';
     if (own) {
       var gs = function (k, label, step) {
-        return '<div class="field"><label>' + label + '</label><div class="step"><button type="button" data-gk="' + k + '" data-d="-' + step + '">−</button><output id="g_' + k + '">' + f[k] + '</output><button type="button" data-gk="' + k + '" data-d="' + step + '">+</button></div></div>';
+        return '<div class="field"><label>' + label + (g.past ? '<small>' + t('gPast', { n: g.past.weeks, v: n1(g.past[k]) }) + '</small>' : '') + '</label><div class="step"><button type="button" data-gk="' + k + '" data-d="-' + step + '">−</button><output id="g_' + k + '">' + f[k] + '</output><button type="button" data-gk="' + k + '" data-d="' + step + '">+</button></div></div>';
       };
       out += gs('appts', t('gAppt'), 1) + gs('turnups', t('gTurn'), 1) + (noLive ? '' : gs('live', t('gLive'), 1));
       out += '<div class="field" style="display:block"><label>' + t('gOff') + '</label><div class="gchips">' + days.map(function (x, i) {
         return '<button type="button" data-goff="' + x + '" class="' + (f.off[x] ? 'on' : '') + '">' + t('dow')[i] + '<small>' + dmy(x).split('/')[0] + '</small></button>';
       }).join('') + '</div></div>';
-      if (!tm) out += '<div class="field"><label>' + t('gYear') + '<small>' + t('gYearPh') + '</small></label><input id="gyear" class="in small" inputmode="numeric" placeholder="RM" value="' + (f.yearRM || '') + '"></div>';
+      if (!tm) out += '<div class="field"><label>' + t('gYear') + '<small>' + t('gYearPh') + '</small></label><input id="gyear" class="in small" inputmode="numeric" placeholder="RM" value="' + (f.yearRM || '') + '"></div><div id="gneed" class="gneed">' + needHtml(d, f.yearRM) + '</div>';
       out += '<button class="primary" id="gsave" type="button">' + (g.cur ? t('gUpdate') : t('gSave')) + '</button>';
     } else if (g.cur) {
       out += '<div class="note">' + t('podGoal', { a: g.cur.appts, u: g.cur.turnups, l: n1(g.cur.live), o: g.offThisWeek.length }) + '</div>';
@@ -626,6 +636,10 @@
     if (g.cur && g.now) {
       var row = function (label, done, goal) { return goal > 0 ? bar(label, done, goal, n1(done) + ' / ' + n1(goal) + (done >= goal ? ' <span class="green">✓</span>' : '')) : ''; };
       out += '<div class="bars" style="margin-top:12px">' + row(t('gAppt'), g.now.appts, g.cur.appts) + row(t('gTurn'), g.now.turnups, g.cur.turnups) + (noLive ? '' : row(t('gLive'), g.now.live, g.cur.live)) + '</div>';
+      if (own && g.gap && g.gap.any) {
+        var short = [['gShortA', g.gap.appts], ['gShortT', g.gap.turnups], ['gShortL', noLive ? 0 : g.gap.live]].filter(function (x) { return x[1] > 0; });
+        out += '<div class="gshort">' + (short.length ? t('gShort', { list: short.map(function (x) { return t(x[0], { v: n1(x[1]) }); }).join(' · '), d: g.gap.daysLeft }) : '<span class="green">' + t('gShortAll') + '</span>') + '</div>';
+      }
     }
     out += '</div>';
     out += '<div class="card"><div class="k gold">' + t('gHist') + '</div>' + (g.weeks.length ? '<div class="sub">' + t('gHit', { n: g.weeks.length, h: g.hitWeeks }) + '</div>' + g.weeks.map(function (w) {
@@ -649,6 +663,8 @@
     Array.prototype.forEach.call(document.querySelectorAll('[data-goff]'), function (b) {
       b.onclick = function () { var x = b.dataset.goff; if (S.goal.off[x]) delete S.goal.off[x]; else S.goal.off[x] = 1; b.classList.toggle('on', !!S.goal.off[x]); };
     });
+    var gy = document.getElementById('gyear');
+    if (gy) gy.oninput = function () { S.goal.yearRM = parseFloat(gy.value.replace(/[^0-9.]/g, '')) || 0; document.getElementById('gneed').innerHTML = needHtml(S.data, S.goal.yearRM); };
     var gs = document.getElementById('gsave');
     if (gs) gs.onclick = function () {
       var y = document.getElementById('gyear'); S.goal.yearRM = y ? (parseFloat(String(y.value).replace(/[^0-9.]/g, '')) || 0) : 0;
