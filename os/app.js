@@ -730,7 +730,7 @@
   function whyCard(d, V) {
     if (!d.whyOn) return '';
     var n = extraTurnups(V); if (!n) return '';
-    var out = '<h2>' + t('whyH') + '</h2><div class="card">';
+    var out = '<div class="whyin"><div class="k gold">' + t('whyH') + '</div>';
     for (var i = 0; i < n; i++) {
       var w = S.form.why[i] || { b: null, t: '' };
       out += '<div class="ap"><div class="t">' + t('whyN', { n: i + 1 }) + '</div><div class="row4">' +
@@ -832,13 +832,12 @@
       '<button data-day="yesterday" class="' + (S.reportDay === 'yesterday' ? 'on' : '') + '">' + t('dYesterday') + '</button></div></div>';
     out += '<div class="sub" style="margin:0 4px 10px">' + niceDate(date) + (existing ? ' · <b class="green">' + (existing.off ? t('offDone') : t('submitted')) + '</b>' : '') + '</div>';
     out += viewingsHtml(d, V, date);
-    out += '<h2>' + t('repHead') + '</h2><div class="sub" style="margin:-4px 4px 8px">' + t('dragHint') + '</div><div class="card">' + STEP1.map(function (x) { return stepper(x, f); }).join('') +
+    out += '<h2>' + t('repHead') + '</h2><div class="sub" style="margin:-4px 4px 8px">' + t('dragHint') + '</div><div class="card">' + STEP1.map(function (x) { return stepper(x, f) + (x[0] === 'turnups' ? whyCard(d, V) : ''); }).join('') +
       '<div class="field"><label>' + t('f').wafcg + '</label><div class="yn"><button type="button" data-yn="1" class="y ' + (f.wafcg === true ? 'on' : '') + '">' + t('yes') + '</button>' +
       '<button type="button" data-yn="0" class="n ' + (f.wafcg === false ? 'on' : '') + '">' + t('no') + '</button></div></div>' +
       STEP2.map(function (x) { return stepper(x, f); }).join('') +
       '<div class="field"><label>' + t('f').adSpend + '<small>' + t('fs').adSpend + '</small></label><input id="adSpend" class="in small" inputmode="decimal" value="' + (f.adSpend || '') + '" placeholder="0"></div>' +
       STEP3.map(function (x) { return stepper(x, f); }).join('') + '</div>';
-    out += whyCard(d, V);
     out += '<div class="card"><label class="sub">' + t('f').block + ' ' + t('blockSub') + '</label>' +
       '<textarea id="block" class="in" rows="2" style="margin-top:6px" placeholder="' + esc(t('blockPh')) + '">' + esc(f.block) + '</textarea></div>';
     var okLabel = existing ? t('update') : (S.pre && S.formAuto ? t('sendOk') : t('send'));
@@ -855,7 +854,7 @@
     Array.prototype.forEach.call(document.querySelectorAll('.step button'), function (b) {
       b.onclick = function () {
         var k = b.dataset.k, v = Math.max(0, Math.round((S.form[k] + parseFloat(b.dataset.d)) * 10) / 10);
-        S.form[k] = v; document.getElementById('o_' + k).textContent = v; S.formAuto = false; render();
+        S.form[k] = v; document.getElementById('o_' + k).textContent = v; S.formAuto = false; rerender();
       };
     });
     Array.prototype.forEach.call(document.querySelectorAll('[data-wb]'), function (b) {
