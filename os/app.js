@@ -676,8 +676,8 @@
   }
 
   /* ---------- 日报: the Form's fields in Form order, + LIVE leads after LIVE hours ---------- */
-  var STEP1 = [['contacts', 1], ['appts', 1], ['turnups', 1], ['bookClose', 1], ['spa', 1], ['live', 0.5]];
-  var HIDDEN = ['bookIn', 'liveLeads', 'adLeads'];   // 19 Dec 2026: no longer asked in the form; old values kept, new days stay 0
+  var STEP1 = [['contacts', 1], ['appts', 1], ['turnups', 1], ['bookClose', 1], ['spa', 1], ['live', 0.5], ['liveLeads', 1]];
+  var HIDDEN = ['bookIn', 'adLeads'];   // 19 Dec 2026: no longer asked in the form; old values kept, new days stay 0 (LIVE leads asked again since 24 Dec)
   var STEP2 = [['recruit', 1]];
   var STEP3 = [];
   function blankForm(date) {
