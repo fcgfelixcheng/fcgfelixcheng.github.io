@@ -198,7 +198,7 @@
       gDone: 'done', gHist: 'Last 4 weeks · set vs done', gAll: 'all met', gPart: '{n}/3', gHit: '{n} weeks set, {h} fully met', gNoHist: '"Set vs done" appears after your first full week.', gOffShort: '{n} off', gOffPlanned: 'off (planned)',
       gNoApi: 'Goals open once Felix updates the API (new Apps Script version).', gOnlyOwn: 'Only the person can set their own goals.',
       pbH: 'How they do it · a week of the people who close', pbSub: 'Wrap Up numbers of the last 4 weeks ({a} to {b}), ranked by closes + SPA; by turn ups when nobody closed. Action only, nobody\'s income.',
-      pbWho: 'Who', pbCloses: 'Closes+SPA', pbDays: 'Wrap Up days/wk', pbContacts: 'New contacts/day', pbAppt: 'Appt/wk', pbTurn: 'Turn up/wk', pbLive: 'LIVE h/wk', pbWafcg: 'WaFCG cleared', pbAvg: 'Team average', pbMe: 'You',
+      pbWho: 'Who', pbCloses: 'Close +SPA', pbDays: 'Days /wk', pbContacts: 'New /day', pbAppt: 'Appt /wk', pbTurn: 'Turn up /wk', pbLive: 'LIVE h /wk', pbWafcg: 'WaFCG', pbAvg: 'Team average', pbMe: 'You',
       pbNote: 'Wrap Up records LIVE hours, not the time of day. For the when and the how, ask the person: that is the best context there is.',
       fQuiet: 'No report', fNoAppt: 'No appt', fTurn: 'Low turn up', fBlock: 'Blocker',
       lastNever: 'Never filed a report', lastDays: 'Last report {d} ({n} days ago)', lastToday: 'Filed today', lastYst: 'Filed yesterday',
@@ -936,14 +936,14 @@
   function vTeam(d) {
     var any = d.board.some(function (x) { return x.days; });
     var out = '<h2>' + t('teamH') + '</h2><div class="card">' +
-      '<div class="swipe"><table class="tbl wide-sm"><thead><tr><th>' + t('tWho') + '</th><th>' + t('thRibao') + '</th><th>' + t('thBooking') + '</th><th>' + t('thAppt') + '</th><th>' + t('thTurnup') + '</th><th>' + t('thLive') + '</th><th>' + t('thLiveLeads') + '</th></tr></thead><tbody>' +
+      '<table class="tbl fit"><thead><tr><th>' + t('tWho') + '</th><th>' + t('thRibao') + '</th><th>' + t('thBooking') + '</th><th>' + t('thAppt') + '</th><th>' + t('thTurnup') + '</th><th>' + t('thLive') + '</th><th>' + t('thLiveLeads') + '</th></tr></thead><tbody>' +
       d.board.map(function (x) {
         var noLive = x.role === 'tm' && x.name !== 'Pavi';
         return '<tr class="' + (x.name === d.me.name ? 'me' : '') + '"><td>' + esc(x.name) + (x.role === 'tm' ? ' <small>TM</small>' : '') + (x.todayFilled ? ' <span class="green">●</span>' : '') + '</td>' +
           '<td>' + x.days + '/7</td><td>' + (x.role === 'tm' ? '–' : x.booking) + '</td><td>' + x.appt + '</td>' +
           '<td><span class="light ' + x.turnupLight + '"></span>' + x.turnup + '</td>' +
           '<td>' + (noLive ? '–' : '<span class="light ' + x.liveLight + '"></span>' + n1(x.live)) + '</td><td>' + (noLive ? '–' : x.liveLeads) + '</td></tr>';
-      }).join('') + '</tbody></table></div>' +
+      }).join('') + '</tbody></table>' +
       (any ? '' : '<div class="empty">' + t('noneYet') + '</div>') + '</div>' +
       '<div class="note">' + t('teamNote', { a: d.thresholds.turnup[0], b: d.thresholds.turnup[1], c: d.thresholds.live[0], d: d.thresholds.live[1] }) + '</div>';
     return out + playbookHtml(d);
@@ -958,11 +958,11 @@
     };
     var inTop = pb.me && pb.top.some(function (x) { return x.name === pb.me.name; });
     return '<h2>' + t('pbH') + '</h2><div class="card pb"><div class="sub">' + t('pbSub', { a: dmy(pb.from), b: dmy(pb.to) }) + '</div>' +
-      '<div class="swipe"><table class="tbl wide-sm"><thead><tr><th>' + t('pbWho') + '</th>' + (byCloses ? '<th class="g">' + t('pbCloses') + '</th>' : '') + '<th>' + t('pbDays') + '</th><th>' + t('pbContacts') + '</th><th>' + t('pbAppt') + '</th><th>' + t('pbTurn') + '</th><th>' + t('pbLive') + '</th><th>' + t('pbWafcg') + '</th></tr></thead><tbody>' +
+      '<table class="tbl fit pbt"><thead><tr><th>' + t('pbWho') + '</th>' + (byCloses ? '<th class="g">' + t('pbCloses') + '</th>' : '') + '<th>' + t('pbDays') + '</th><th>' + t('pbContacts') + '</th><th>' + t('pbAppt') + '</th><th>' + t('pbTurn') + '</th><th>' + t('pbLive') + '</th><th>' + t('pbWafcg') + '</th></tr></thead><tbody>' +
       pb.top.map(function (r, i) { return row(r, r.name === d.me.name ? 'me' : '', null, i + 1); }).join('') +
       row({ week: pb.avg.week, contactsDay: pb.avg.contactsDay, wafcg: pb.avg.wafcg }, 'total', t('pbAvg')) +
       (pb.me && pb.me.days && !inTop ? row(pb.me, 'me', t('pbMe')) : '') +
-      '</tbody></table></div><div class="hint">' + t('swipe') + '</div><div class="note">' + t('pbNote') + '</div></div>';
+      '</tbody></table><div class="note">' + t('pbNote') + '</div></div>';
   }
 
 

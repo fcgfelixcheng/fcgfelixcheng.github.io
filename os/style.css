@@ -159,6 +159,12 @@ input.small{width:110px;text-align:right}
 .tbl td{text-align:right;padding:7px 4px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums;white-space:nowrap}
 .tbl th:first-child,.tbl td:first-child{text-align:left;white-space:normal}
 .tbl tr:last-child td{border-bottom:0}
+/* 团队 action board: all 7 columns on one phone screen, no sideways swipe (24 Dec 2026) */
+.tbl.fit th{padding:6px 2px;font-size:10px;line-height:1.25;vertical-align:bottom}
+.tbl.fit td{padding:7px 2px}
+.tbl.fit td .light{margin-right:3px}
+.tbl.fit td:first-child{white-space:nowrap}
+.tbl.fit.pbt td:first-child{white-space:normal}
 .tbl tr.today td{color:var(--gold2)} .tbl tr.future td{color:var(--grey)} .tbl tr.me td{background:rgba(var(--gold-rgb),.07)}
 .light{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:middle;background:var(--grey)}
 .light.ok{background:var(--green)} .light.warn{background:var(--yellow)} .light.bad{background:var(--red)}
